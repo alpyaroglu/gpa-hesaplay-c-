@@ -80,7 +80,7 @@ input[type=number] { font-family: var(--font-num); }
 
 .course-list { display: flex; flex-direction: column; gap: 12px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.card-top { display: grid; grid-template-columns: minmax(0, 1fr) 58px 58px 36px; gap: 8px; align-items: end; }
+.card-top { display: grid; grid-template-columns: minmax(0, 1fr) 64px 36px; gap: 8px; align-items: end; }
 .comp { display: grid; grid-template-columns: minmax(0, 1fr) 64px 76px 30px; gap: 6px; align-items: center; }
 .comp input { padding: 8px 10px; }
 .comp .del { height: 36px; font-size: .95rem; }
@@ -111,8 +111,6 @@ button { font: inherit; cursor: pointer; border-radius: 10px; }
 .ghost:hover { background: var(--accent-soft); }
 .ghost.danger { color: var(--muted); margin-left: auto; }
 .ghost.danger:hover, .ghost.danger.armed { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
-.wb { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); }
-.wb select { width: auto; padding: 6px 10px; }
 .empty { border: 1px dashed var(--line); border-radius: 14px; padding: 18px; text-align: center; color: var(--muted); }
 details { color: var(--muted); font-size: .88rem; }
 summary { cursor: pointer; font-weight: 600; }
@@ -120,8 +118,6 @@ summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 460px) {
   .inputs { grid-template-columns: 1fr 1fr; }
   .stats { grid-template-columns: 1fr 1fr; }
-  .card-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; }
-  .card-top .field:first-child { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
 </style>
@@ -167,8 +163,8 @@ summary { cursor: pointer; font-weight: 600; }
 
     <div class="stats">
       <div><div class="label">Dönem GPA</div><div class="num" id="termGpa">–</div></div>
-      <div><div class="label">Dönem <span class="unit">AKTS</span></div><div class="num" id="termCredits">–</div></div>
-      <div><div class="label">Toplam <span class="unit">AKTS</span></div><div class="num" id="totalCredits">–</div></div>
+      <div><div class="label">Dönem kredisi</div><div class="num" id="termCredits">–</div></div>
+      <div><div class="label">Toplam kredi</div><div class="num" id="totalCredits">–</div></div>
     </div>
 
     <div class="need" id="need"></div>
@@ -176,14 +172,13 @@ summary { cursor: pointer; font-weight: 600; }
 
   <!-- 2) MEVCUT DURUM -->
   <section>
-    <div class="row-head"><h2>Şu anki durumun</h2>
-      <label class="wb">Ağırlık <select id="weightBy" aria-label="Ortalama neye göre ağırlıklı"><option value="akts">AKTS</option><option value="kredi">Kredi</option></select></label></div>
+    <div class="row-head"><h2>Şu anki durumun</h2></div>
     <div class="inputs">
       <label class="field"><span class="label">Mevcut GPA</span>
         <input id="curGpa" type="number" step="0.01" min="0" max="4" inputmode="decimal"></label>
-      <label class="field"><span class="label">Tamamlanan <span class="unit">AKTS</span></span>
+      <label class="field"><span class="label">Tamamlanan kredi</span>
         <input id="curCredits" type="number" step="1" min="0" inputmode="numeric"></label>
-      <label class="field"><span class="label">Bahar <span class="unit">AKTS</span></span>
+      <label class="field"><span class="label">Bahar kredisi</span>
         <input id="springCredits" type="number" step="1" min="0" inputmode="numeric"></label>
     </div>
   </section>
@@ -223,7 +218,7 @@ const course = (name, credits, ects, target, comps) =>
 // Alp'in 2026-2027 Güz dersleri (DEBİS listesinden)
 const ALP = () => ({
   id: "alp", name: "Alp",
-  curGpa: 2.82, curCredits: 60, springCredits: 30, weightBy: "akts",
+  curGpa: 2.82, curCredits: 30, springCredits: 18,
   scale: { ...DEFAULT_SCALE },
   courses: [
     course("TDL 1001 Türk Dili I", 2, 2, "BB"),
@@ -238,7 +233,7 @@ const ALP = () => ({
 });
 const blankPerson = name => ({
   id: "p" + Date.now().toString(36), name,
-  curGpa: "", curCredits: "", springCredits: "", weightBy: "akts",
+  curGpa: "", curCredits: "", springCredits: "",
   scale: { ...DEFAULT_SCALE }, courses: []
 });
 
@@ -247,7 +242,20 @@ const KEY = "gpa-hedef-v4";
 function load() {
   try {
     const s = localStorage.getItem(KEY);
-    if (s) { const d = JSON.parse(s); if (d.people && d.people.length) return d; }
+    if (s) {
+      const d = JSON.parse(s);
+      if (d.people && d.people.length) {
+        // Önceki sürüm AKTS ile hesaplıyordu: dokunulmamış AKTS varsayılanlarını krediye çevir
+        for (const p of d.people) {
+          if (p.weightBy === "akts" && p.id === "alp") {
+            if (Number(p.curCredits) === 60) p.curCredits = 30;
+            if (Number(p.springCredits) === 30) p.springCredits = 18;
+          }
+          delete p.weightBy;
+        }
+        return d;
+      }
+    }
   } catch (e) {}
   // İlk açılış (ya da eski sürüm): Alp hazır gelir; eski kayıttaki puanlar ders adına göre taşınır
   const alp = ALP();
@@ -300,11 +308,11 @@ function courseInfo(c) {
 }
 
 // ---- 6. GPA HESABI ----
-const weightOf = c => num(state.weightBy === "kredi" ? c.credits : c.ects) || 0;
+// DEÜ: ortalama yerel krediyle ağırlıklandırılır (AKTS değil)
 function calc() {
   let points = 0, credits = 0;
   for (const c of state.courses) {
-    const cr = weightOf(c);
+    const cr = num(c.credits) || 0;
     if (cr <= 0) continue;
     points += GRADES[courseInfo(c).letter] * cr;
     credits += cr;
@@ -322,15 +330,13 @@ function calc() {
 
 function renderResult() {
   const r = calc();
-  const unit = state.weightBy === "kredi" ? "kredi" : "AKTS";
-  document.querySelectorAll(".unit").forEach(e => e.textContent = unit);
   $("whoLabel").textContent = state.name ? state.name + " · " : "";
   if (!r.hasData) {
     for (const id of ["newGpa", "termGpa"]) $(id).textContent = "–";
     $("delta").textContent = ""; $("status").textContent = ""; $("status").className = "pill";
     $("fill").style.width = "0"; $("oldMarker").style.left = "-10px";
     $("termCredits").textContent = "0"; $("totalCredits").textContent = "0";
-    $("need").innerHTML = "Mevcut GPA'nı ve tamamladığın " + (unit === "AKTS" ? "AKTS'yi" : "krediyi") + " gir, sonra derslerini ekle.";
+    $("need").innerHTML = "Mevcut GPA'nı ve tamamladığın krediyi gir, sonra derslerini ekle.";
     return;
   }
   $("newGpa").textContent = fmt(r.newGpa);
@@ -355,7 +361,7 @@ function renderResult() {
     let s;
     if (r.needSpring <= 0) s = "Bu notlarla baharda ne alırsan al yıl sonu 3.00 üstündesin.";
     else if (r.needSpring > 4) s = "Bu notlarla yıl sonu 3.00'a ulaşılamıyor; bu dönemin notlarını yükseltmen gerekir.";
-    else s = "Bu notlarla, " + r.springC + (unit === "AKTS" ? " AKTS'lik" : " kredilik") + " bahar döneminde en az <b>" + fmt(r.needSpring) + "</b> ortalama yaparsan yıl sonu 3.00 olur.";
+    else s = "Bu notlarla, " + r.springC + " kredilik bahar döneminde en az <b>" + fmt(r.needSpring) + "</b> ortalama yaparsan yıl sonu 3.00 olur.";
     msg += (msg ? "<br>" : "") + s;
   }
   $("need").innerHTML = msg;
@@ -393,7 +399,6 @@ function renderCourses() {
       <div class="card-top">
         <label class="field"><span class="label">Ders</span><input id="name-${i}" type="text" placeholder="Ders adı"></label>
         <label class="field"><span class="label">Kredi</span><input id="cr-${i}" type="number" min="0" step="1" inputmode="numeric"></label>
-        <label class="field"><span class="label">AKTS</span><input id="ec-${i}" type="number" min="0" step="1" inputmode="numeric"></label>
         <button class="del" type="button" aria-label="Dersi sil">×</button>
       </div>
       <div class="comp"><span class="label">Kalem</span><span class="label">Yüzde</span><span class="label">Puan</span><span></span></div>
@@ -404,8 +409,6 @@ function renderCourses() {
     const refresh = () => { changed(); renderFoot(c, foot); };
     card.querySelector(`#name-${i}`).value = c.name;
     card.querySelector(`#cr-${i}`).value = c.credits;
-    card.querySelector(`#ec-${i}`).value = c.ects ?? "";
-    card.querySelector(`#ec-${i}`).oninput = e => { c.ects = e.target.value; changed(); };
     card.querySelector(`#name-${i}`).oninput = e => { c.name = e.target.value; changed(); };
     card.querySelector(`#cr-${i}`).oninput = e => { c.credits = e.target.value; changed(); };
     card.querySelector(".card-top .del").onclick = () => { state.courses.splice(i, 1); changed(); renderCourses(); };
@@ -460,14 +463,12 @@ function switchTo(id) {
 }
 function renderAll() {
   for (const k of ["curGpa", "curCredits", "springCredits"]) $(k).value = state[k];
-  $("weightBy").value = state.weightBy || "akts";
   renderPeople(); renderScale(); renderCourses(); renderResult();
 }
 
 // ---- 7. BAŞLANGIÇ ----
 for (const k of ["curGpa", "curCredits", "springCredits"])
   $(k).oninput = e => { state[k] = e.target.value; changed(); };
-$("weightBy").onchange = e => { state.weightBy = e.target.value; changed(); };
 $("who").onchange = e => switchTo(e.target.value);
 $("whoName").oninput = e => {
   state.name = e.target.value;
