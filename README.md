@@ -14,7 +14,7 @@ UAlbany (SUNY) değişim programı için 3.00 GPA hedefine ulaşmak üzere yapt�
 
 ## Nasıl açılır?
 `index.html` dosyasını tarayıcıda açman yeterli. Kurulum gerekmez.
-Verilerin kendi tarayıcında saklanır (localStorage).
+Claude linkinden açınca "Kaydet" düğmesi notlarını claude.ai hesabına kaydeder; bir dahaki girişte ve başka cihazda da yüklenir. Dosyayı doğrudan açarsan veriler sadece o tarayıcıda (localStorage) kalır.
 
 ## Geliştirme
 Claude Code ile adım adım geliştiriyorum. Yeni bir özellik için claude.ai/code'da bu depoyu seçip ne istediğini yazman yeterli.

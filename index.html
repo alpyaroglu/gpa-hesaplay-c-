@@ -36,7 +36,7 @@
 
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
-.wrap { max-width: 640px; margin: 0 auto; padding-block: 20px 48px;
+.wrap { max-width: 640px; margin: 0 auto; padding-block: 20px 96px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; gap: 20px; }
 h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; line-height: 1.1; margin: 0; text-wrap: balance; }
@@ -119,6 +119,16 @@ button { font: inherit; cursor: pointer; border-radius: 10px; }
 .people { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; gap: 10px; }
 .people-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .people-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.save-row { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.save-status { flex: 1; color: var(--muted); font-size: .85rem; }
+.save-status.dirty { color: var(--bad); font-weight: 600; }
+.save { border: none; background: var(--accent); color: var(--surface); font-weight: 700; padding: 10px 22px; min-height: 44px; }
+.save:disabled { opacity: .6; cursor: default; }
+.savebar { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px; z-index: 10;
+  background: var(--fg); color: var(--bg); box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: .9rem; width: max-content; max-width: calc(100% - 24px); }
+.savebar .save { background: var(--accent-soft); color: var(--accent); }
+.savebar[hidden] { display: none; }
 .ghost { border: 1px solid var(--line); background: transparent; color: var(--accent); font-weight: 600; font-size: .88rem; padding: 8px 12px; min-height: 40px; }
 .ghost:hover { background: var(--accent-soft); }
 .ghost.danger { color: var(--muted); margin-left: auto; }
@@ -150,7 +160,12 @@ summary { cursor: pointer; font-weight: 600; }
       <button class="ghost" id="newWho" type="button">+ Yeni kişi (boş başla)</button>
       <button class="ghost danger" id="delWho" type="button">Bu kişiyi sil</button>
     </div>
+    <div class="save-row">
+      <span class="save-status" id="saveStatus" aria-live="polite">Kayıt durumu yükleniyor…</span>
+      <button class="save" id="saveBtn" type="button">Kaydet</button>
+    </div>
   </section>
+  <div class="savebar" id="saveBar" hidden><span>Kaydedilmemiş değişiklik var</span><button class="save" id="saveBar2" type="button">Kaydet</button></div>
 
   <!-- 1) SONUÇ PANELİ: hesaplanan değerler buraya yazılır -->
   <div class="result" aria-live="polite">
@@ -284,7 +299,9 @@ function load() {
   } catch (e) {}
   return { active: alp.id, people: [alp] };
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+// Her değişiklik bu tarayıcıya hemen yazılır (yedek); "Kaydet" hesabına kalıcı kaydeder
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+function save() { saveLocal(); markDirty(); }
 const db = load();
 let state = db.people.find(p => p.id === db.active) || db.people[0];
 
@@ -490,6 +507,68 @@ function renderScale() {
 
 function changed() { save(); renderResult(); }
 
+// ---- KALICI KAYIT (claude.ai hesabına, kişiye özel) ----
+let cloudDoc = null, dirty = false, saving = false, lastSaved = null;
+const timeStr = d => d.toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+function setStatus() {
+  const el = $("saveStatus");
+  el.classList.toggle("dirty", dirty);
+  if (saving) el.textContent = "Kaydediliyor…";
+  else if (dirty) el.textContent = "Kaydedilmemiş değişiklik var";
+  else if (lastSaved) el.textContent = "Kaydedildi · " + timeStr(lastSaved);
+  else el.textContent = cloudDoc ? "Henüz kaydetmedin" : "Bu tarayıcıda saklanıyor";
+  $("saveBtn").disabled = $("saveBar2").disabled = saving;
+  $("saveBar").hidden = !dirty;
+}
+function markDirty() { dirty = true; setStatus(); }
+async function saveNow() {
+  if (saving) return;
+  saveLocal();
+  if (!cloudDoc) { dirty = false; lastSaved = new Date(); setStatus(); return; }
+  saving = true; setStatus();
+  const body = { state: JSON.stringify(db), savedAt: new Date().toISOString() };
+  try {
+    try { await cloudDoc.set(body); }
+    catch (e) { if (e && e.code === "unavailable") { await new Promise(r => setTimeout(r, 800 + Math.random() * 800)); await cloudDoc.set(body); } else throw e; }
+    dirty = false; lastSaved = new Date();
+    saving = false; setStatus();
+  } catch (e) {
+    saving = false; setStatus();
+    $("saveStatus").textContent = e && e.code === "invalid_argument"
+      ? "Kaydedilemedi: bu sayfada kayıt iznin yok. Notların sadece bu tarayıcıda duruyor."
+      : "Kaydedilemedi, internetini kontrol edip tekrar dene.";
+    $("saveStatus").classList.add("dirty");
+  }
+}
+async function initCloud() {
+  if (typeof claude === "undefined" || !claude.use) { setStatus(); return; }
+  try {
+    const [store, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    const uid = user && await user.id();
+    if (!store || !uid) { setStatus(); return; }
+    cloudDoc = store.doc("data/users/" + uid + "/gpa");
+    setStatus();
+    const snap = await Promise.race([cloudDoc.get(), new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), 10000))]);
+    const d = snap.exists && snap.data();
+    if (d && typeof d.state === "string") {
+      lastSaved = d.savedAt ? new Date(d.savedAt) : null;
+      if (!dirty) {                                  // sayfa açılırken bir şey değiştirmediysen kayıtlı hâli yükle
+        const saved = JSON.parse(d.state);
+        if (saved.people && saved.people.length) {
+          db.people = saved.people;
+          db.active = saved.active;
+          state = db.people.find(p => p.id === db.active) || db.people[0];
+          saveLocal(); renderAll();
+        }
+      }
+    }
+    setStatus();
+  } catch (e) {
+    setStatus();
+    if (cloudDoc) $("saveStatus").textContent = "Kayıtlı notlara şu an ulaşılamıyor; bu tarayıcıdakiler gösteriliyor.";
+  }
+}
+
 // ---- KİŞİLER ----
 function renderPeople() {
   const sel = $("who");
@@ -503,7 +582,7 @@ function renderPeople() {
 function switchTo(id) {
   state = db.people.find(p => p.id === id) || db.people[0];
   db.active = state.id;
-  save(); renderAll();
+  saveLocal(); renderAll();
 }
 function renderAll() {
   for (const k of ["curGpa", "curCredits", "springCredits"]) $(k).value = state[k];
@@ -523,8 +602,10 @@ $("newWho").onclick = () => {
   const p = blankPerson("");
   db.people.push(p);
   switchTo(p.id);
+  markDirty();
   $("whoName").focus();
 };
+$("saveBtn").onclick = $("saveBar2").onclick = saveNow;
 $("delWho").onclick = e => {
   const b = e.currentTarget;
   if (!b.classList.contains("armed")) {   // ilk tık: onay iste
@@ -534,10 +615,13 @@ $("delWho").onclick = e => {
   }
   db.people = db.people.filter(p => p.id !== state.id);
   switchTo(db.people[0].id);
+  markDirty();
 };
 $("addBtn").onclick = () => {
   state.courses.push(course("", 3, 5, "BB"));
   changed(); renderCourses();
 };
 renderAll();
+setStatus();
+initCloud();
 </script>
