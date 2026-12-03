@@ -9,6 +9,7 @@ UAlbany (SUNY) değişim programı için 3.00 GPA hedefine ulaşmak üzere yapt�
 - Her ders için vize, ödev, proje gibi kalemleri yüzdeleriyle girmeni sağlar.
 - Hedef harf notu için finalden kaç alman gerektiğini gösterir.
 - Puan → harf tablosu düzenlenebilir.
+- Çan eğrisi (bağıl değerlendirme): derse sınıf ortalaması ve standart sapma girilince T skoruna göre harf aralıkları hesaplanır (yaygın YÖK modeli tablosu).
 - Birden fazla kişi: Alp'in 2026-2027 Güz dersleri hazır gelir; "Yeni kişi" ile herkes boş bir hesapla kendi derslerini girebilir.
 - Ortalama DEÜ'deki gibi yerel krediyle ağırlıklandırılır (AKTS değil).
 
