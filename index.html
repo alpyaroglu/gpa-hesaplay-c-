@@ -1,0 +1,374 @@
+<title>GPA Hedef 3.00</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: tek sütun, üstte sonuç paneli (ölçek çubuğu + 3.00 çizgisi), altında dersler ve bilgiler */
+:root {
+  --bg: #f6f5fa;
+  --surface: #ffffff;
+  --fg: #1d1a26;
+  --muted: #6b6578;
+  --line: #e2dfeb;
+  --accent: #4b1f7a;      /* mor */
+  --accent-soft: #ece4f6;
+  --gold: #d99a00;        /* 3.00 hedef çizgisi */
+  --good: #1b7f4b;
+  --good-soft: #e1f3e9;
+  --bad: #b3261e;
+  --bad-soft: #fbe6e4;
+  --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15131b; --surface: #1f1c27; --fg: #eeeaf5; --muted: #a49db3; --line: #332e3f;
+  --accent: #c7a6f2; --accent-soft: #2e2440; --gold: #f2bf3a;
+  --good: #5fd39a; --good-soft: #17342a; --bad: #ff8a80; --bad-soft: #3d1e1d; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15131b; --surface: #1f1c27; --fg: #eeeaf5; --muted: #a49db3; --line: #332e3f;
+  --accent: #c7a6f2; --accent-soft: #2e2440; --gold: #f2bf3a;
+  --good: #5fd39a; --good-soft: #17342a; --bad: #ff8a80; --bad-soft: #3d1e1d; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 640px; margin: 0 auto; padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; margin: 0; }
+.sub { color: var(--muted); margin: 4px 0 0; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+
+/* Sonuç paneli */
+.result { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.big { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.big .value { font-family: var(--font-num); font-weight: 700; font-size: 3rem; line-height: 1; }
+.delta { font-family: var(--font-num); font-size: 1rem; color: var(--muted); }
+.pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: .85rem; }
+.pill.ok { background: var(--good-soft); color: var(--good); }
+.pill.no { background: var(--bad-soft); color: var(--bad); }
+
+.scale { position: relative; height: 44px; }
+.track { position: absolute; left: 0; right: 0; top: 14px; height: 10px; border-radius: 6px; background: var(--accent-soft); }
+.fill { position: absolute; left: 0; top: 14px; height: 10px; border-radius: 6px; background: var(--accent); transition: width .3s; }
+.target { position: absolute; top: 6px; width: 2px; height: 26px; background: var(--gold); }
+.target span { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); font-family: var(--font-num); font-size: .72rem; color: var(--gold); font-weight: 700; white-space: nowrap; }
+.marker { position: absolute; top: 9px; width: 4px; height: 20px; border-radius: 2px; background: var(--muted); }
+.ticks { display: flex; justify-content: space-between; font-family: var(--font-num); font-size: .7rem; color: var(--muted); margin-top: -4px; }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.stats .num { font-size: 1.15rem; font-weight: 700; }
+.need { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; font-size: .92rem; }
+.need b { font-family: var(--font-num); }
+
+/* Bölümler */
+section { display: flex; flex-direction: column; gap: 10px; }
+.row-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.example { font-size: .75rem; color: var(--gold); font-weight: 600; }
+
+.inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+input, select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=number] { font-family: var(--font-num); }
+
+.course-list { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.card-top { display: grid; grid-template-columns: minmax(0, 1fr) 64px 36px; gap: 8px; align-items: end; }
+.comp { display: grid; grid-template-columns: minmax(0, 1fr) 64px 76px 30px; gap: 6px; align-items: center; }
+.comp input { padding: 8px 10px; }
+.comp .del { height: 36px; font-size: .95rem; }
+.pct { position: relative; }
+.pct::after { content: "%"; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .8rem; pointer-events: none; }
+.pct input { padding-right: 20px; }
+.addc { border: none; background: none; color: var(--accent); font-weight: 600; font-size: .85rem; padding: 2px 0; align-self: flex-start; }
+.card-foot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; font-size: .9rem; }
+.card-foot select { width: auto; padding: 6px 10px; }
+.grade-badge { font-family: var(--font-num); font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+.hint { color: var(--muted); font-size: .85rem; flex-basis: 100%; }
+.hint b { color: var(--fg); font-family: var(--font-num); }
+.warn { color: var(--bad); }
+button { font: inherit; cursor: pointer; border-radius: 10px; }
+.del { border: 1px solid var(--line); background: transparent; color: var(--muted); height: 42px; font-size: 1.1rem; }
+.del:hover { color: var(--bad); border-color: var(--bad); }
+.add { border: 1px dashed var(--accent); background: transparent; color: var(--accent); padding: 10px; font-weight: 600; }
+.add:hover { background: var(--accent-soft); }
+.scale-edit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.scale-edit label { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-num); font-size: .8rem; }
+.scale-edit input { padding: 6px 8px; }
+
+details { color: var(--muted); font-size: .88rem; }
+summary { cursor: pointer; font-weight: 600; }
+
+@media (max-width: 460px) {
+  .inputs { grid-template-columns: 1fr 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>GPA Hedef 3.00</h1>
+    <p class="sub">Hangi dersten hangi notu alırsan kümülatif ortalaman nasıl değişir, gör.</p>
+  </header>
+
+  <!-- 1) SONUÇ PANELİ: hesaplanan değerler buraya yazılır -->
+  <div class="result" aria-live="polite">
+    <div>
+      <div class="label">Bu notlarla yeni kümülatif GPA</div>
+      <div class="big">
+        <span class="value" id="newGpa">–</span>
+        <span class="delta" id="delta"></span>
+        <span class="pill" id="status"></span>
+      </div>
+    </div>
+
+    <div>
+      <div class="scale">
+        <div class="track"></div>
+        <div class="fill" id="fill"></div>
+        <div class="marker" id="oldMarker" title="Şu anki ortalama"></div>
+        <div class="target" style="left: calc(75% - 1px)"><span>hedef 3.00</span></div>
+      </div>
+      <div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div>
+    </div>
+
+    <div class="stats">
+      <div><div class="label">Dönem GPA</div><div class="num" id="termGpa">–</div></div>
+      <div><div class="label">Dönem kredisi</div><div class="num" id="termCredits">–</div></div>
+      <div><div class="label">Toplam kredi</div><div class="num" id="totalCredits">–</div></div>
+    </div>
+
+    <div class="need" id="need"></div>
+  </div>
+
+  <!-- 2) MEVCUT DURUM -->
+  <section>
+    <div class="row-head"><h2>Şu anki durumun</h2><span class="example" id="exampleTag">örnek değerler</span></div>
+    <div class="inputs">
+      <label class="field"><span class="label">Mevcut GPA</span>
+        <input id="curGpa" type="number" step="0.01" min="0" max="4" inputmode="decimal"></label>
+      <label class="field"><span class="label">Tamamlanan kredi</span>
+        <input id="curCredits" type="number" step="1" min="0" inputmode="numeric"></label>
+      <label class="field"><span class="label">Bahar kredisi</span>
+        <input id="springCredits" type="number" step="1" min="0" inputmode="numeric"></label>
+    </div>
+  </section>
+
+  <!-- 3) BU DÖNEMİN DERSLERİ -->
+  <section>
+    <div class="row-head"><h2>Bu dönemin dersleri</h2></div>
+    <p class="sub" style="margin:0">Aldığın puanları gir. Boş bıraktığın sınavlar için hedef notunu seç, gereken puanı gösterelim.</p>
+    <div class="course-list" id="courses"></div>
+    <button class="add" id="addBtn" type="button">+ Ders ekle (vize %40, final %60)</button>
+  </section>
+
+  <details>
+    <summary>Puan → harf notu tablosu (düzenlenebilir)</summary>
+    <p style="margin:8px 0 0">Her harf için en düşük puan. Hocanın tablosu farklıysa buradan değiştir.</p>
+    <div class="scale-edit" id="scaleEdit"></div>
+  </details>
+</div>
+
+<script>
+// ---- 1. HARF NOTU → PUAN (SUNY 4.00 ölçeği) ----
+const GRADES = { "A": 4.0, "A-": 3.7, "B+": 3.3, "B": 3.0, "B-": 2.7, "C+": 2.3,
+                 "C": 2.0, "C-": 1.7, "D+": 1.3, "D": 1.0, "F": 0.0 };
+const LETTERS = Object.keys(GRADES);
+const TARGET = 3.0;
+
+// ---- 2. 100'lük puan → harf: her harf için en düşük puan (varsayılan, düzenlenebilir) ----
+const DEFAULT_SCALE = { "A": 93, "A-": 90, "B+": 87, "B": 83, "B-": 80, "C+": 77,
+                        "C": 73, "C-": 70, "D+": 67, "D": 60, "F": 0 };
+
+// ---- 3. DERSLER: syllabus'lardaki yüzdeler ----
+const comp = (name, weight) => ({ name, weight, score: "" });
+const EXAMPLE = {
+  curGpa: 2.82, curCredits: 30, springCredits: 18,
+  scale: { ...DEFAULT_SCALE },
+  courses: [
+    { name: "MRK 2001 Principles of Marketing", credits: 3, target: "B+", comps: [comp("Midterm", 40), comp("Final", 60)] },
+    { name: "QMT 2007 Management Science", credits: 3, target: "B", comps: [comp("Midterm", 30), comp("Ödev", 30), comp("Final", 40)] },
+    { name: "MNO 2003 Managing Individuals at Work", credits: 3, target: "A-", comps: [comp("Midterm", 40), comp("Term Project", 20), comp("Final", 40)] },
+    { name: "FIN 2003 Financial System and Environment", credits: 3, target: "B", comps: [comp("Midterm", 30), comp("Quiz", 20), comp("Final", 50)] }
+  ]
+};
+
+// ---- 4. KAYDETME (bu tarayıcıda) ----
+const KEY = "gpa-hedef-v2";
+function load() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+let state = load() || structuredClone(EXAMPLE);
+let isExample = !load();
+
+const $ = id => document.getElementById(id);
+const fmt = n => (Math.round(n * 100) / 100).toFixed(2);
+const num = v => (v === "" || v === null || isNaN(Number(v))) ? null : Number(v);
+
+function letterFor(score) {
+  for (const g of LETTERS) if (score >= (Number(state.scale[g]) || 0)) return g;
+  return "F";
+}
+
+// ---- 5. BİR DERSİN DURUMU ----
+// known: girilen puanların ağırlıklı toplamı; missing: boş kalan kalemlerin toplam yüzdesi
+function courseInfo(c) {
+  let known = 0, missing = 0, total = 0;
+  for (const k of c.comps) {
+    const w = num(k.weight) || 0, s = num(k.score);
+    total += w;
+    if (s === null) missing += w; else known += w * s / 100;
+  }
+  if (missing === 0 && total > 0) {
+    const avg = known * 100 / total;
+    return { done: true, avg, letter: letterFor(avg), total };
+  }
+  // Hedef harf için kalan sınavlarda gereken ortalama puan
+  const need = missing ? (Number(state.scale[c.target]) - known) / missing * 100 : null;
+  return { done: false, known, missing, need, letter: c.target, total };
+}
+
+// ---- 6. GPA HESABI ----
+function calc() {
+  let points = 0, credits = 0;
+  for (const c of state.courses) {
+    const cr = num(c.credits) || 0;
+    if (cr <= 0) continue;
+    points += GRADES[courseInfo(c).letter] * cr;
+    credits += cr;
+  }
+  const curG = num(state.curGpa) || 0, curC = num(state.curCredits) || 0;
+  const totalC = curC + credits;
+  const newGpa = totalC ? (curG * curC + points) / totalC : curG;
+  const termGpa = credits ? points / credits : 0;
+  const needThisTerm = credits ? (TARGET * totalC - curG * curC) / credits : null;
+  const springC = num(state.springCredits) || 0;
+  const needSpring = springC ? (TARGET * (totalC + springC) - newGpa * totalC) / springC : null;
+  return { newGpa, termGpa, credits, totalC, curG, needThisTerm, needSpring, springC };
+}
+
+function renderResult() {
+  const r = calc();
+  $("newGpa").textContent = fmt(r.newGpa);
+  const d = r.newGpa - r.curG;
+  $("delta").textContent = (d >= 0 ? "+" : "") + fmt(d);
+  const ok = r.newGpa >= TARGET - 1e-9;
+  $("status").textContent = ok ? "3.00 üstü" : "3.00 altı";
+  $("status").className = "pill " + (ok ? "ok" : "no");
+  $("fill").style.width = Math.min(100, r.newGpa / 4 * 100) + "%";
+  $("oldMarker").style.left = "calc(" + Math.min(100, r.curG / 4 * 100) + "% - 2px)";
+  $("termGpa").textContent = r.credits ? fmt(r.termGpa) : "–";
+  $("termCredits").textContent = r.credits;
+  $("totalCredits").textContent = r.totalC;
+
+  let msg = "";
+  if (r.needThisTerm !== null) {
+    if (r.needThisTerm <= 0) msg = "3.00'ı geçmek için bu dönem neredeyse her not yeter.";
+    else if (r.needThisTerm > 4) msg = "Sadece bu dönemle 3.00'a ulaşmak mümkün değil (" + fmt(r.needThisTerm) + " gerekir). Bahar dönemi de hesaba katılmalı.";
+    else msg = "Bu dönem tek başına 3.00'a ulaşmak için dönem ortalaman en az <b>" + fmt(r.needThisTerm) + "</b> olmalı.";
+  }
+  if (r.needSpring !== null) {
+    let s;
+    if (r.needSpring <= 0) s = "Bu notlarla baharda ne alırsan al yıl sonu 3.00 üstündesin.";
+    else if (r.needSpring > 4) s = "Bu notlarla yıl sonu 3.00'a ulaşılamıyor; bu dönemin notlarını yükseltmen gerekir.";
+    else s = "Bu notlarla, " + r.springC + " kredilik bahar döneminde en az <b>" + fmt(r.needSpring) + "</b> ortalama yaparsan yıl sonu 3.00 olur.";
+    msg += (msg ? "<br>" : "") + s;
+  }
+  $("need").innerHTML = msg;
+  $("exampleTag").hidden = !isExample;
+}
+
+// Ders kartının altındaki özet satırı
+function renderFoot(c, foot) {
+  const info = courseInfo(c);
+  const opts = LETTERS.map(g => `<option ${g === c.target ? "selected" : ""}>${g}</option>`).join("");
+  let html;
+  if (info.done) {
+    html = `<span>Ders ortalaması <b class="num">${fmt(info.avg)}</b></span><span class="grade-badge">${info.letter}</span>`;
+  } else {
+    html = `<label>Hedef not <select aria-label="Hedef harf notu">${opts}</select></label>`;
+    let hint;
+    if (info.need <= 0) hint = `Bu harfi garantiledin, kalan sınavlardan ne alırsan al yetiyor.`;
+    else if (info.need > 100) hint = `<span class="warn">${c.target} için kalan sınavlardan ${fmt(info.need)} gerekiyor, bu mümkün değil. Hedefi düşür.</span>`;
+    else hint = `${c.target} için kalan sınavlarda (%${info.missing}) ortalama en az <b>${Math.ceil(info.need)}</b> alman gerekiyor.`;
+    html += `<span class="hint">${hint}</span>`;
+  }
+  if (info.total !== 100) html += `<span class="hint warn">Yüzdelerin toplamı %${info.total}, 100 olmalı.</span>`;
+  foot.innerHTML = html;
+  const sel = foot.querySelector("select");
+  if (sel) sel.onchange = e => { c.target = e.target.value; changed(); renderFoot(c, foot); };
+}
+
+function renderCourses() {
+  const list = $("courses");
+  list.innerHTML = "";
+  state.courses.forEach((c, i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-top">
+        <label class="field"><span class="label">Ders</span><input id="name-${i}" type="text" placeholder="Ders adı"></label>
+        <label class="field"><span class="label">Kredi</span><input id="cr-${i}" type="number" min="0" step="1" inputmode="numeric"></label>
+        <button class="del" type="button" aria-label="Dersi sil">×</button>
+      </div>
+      <div class="comp"><span class="label">Kalem</span><span class="label">Yüzde</span><span class="label">Puan</span><span></span></div>
+      <div class="comps"></div>
+      <button class="addc" type="button">+ kalem ekle</button>
+      <div class="card-foot"></div>`;
+    const foot = card.querySelector(".card-foot");
+    const refresh = () => { changed(); renderFoot(c, foot); };
+    card.querySelector(`#name-${i}`).value = c.name;
+    card.querySelector(`#cr-${i}`).value = c.credits;
+    card.querySelector(`#name-${i}`).oninput = e => { c.name = e.target.value; changed(); };
+    card.querySelector(`#cr-${i}`).oninput = e => { c.credits = e.target.value; changed(); };
+    card.querySelector(".card-top .del").onclick = () => { state.courses.splice(i, 1); changed(); renderCourses(); };
+    card.querySelector(".addc").onclick = () => { c.comps.push(comp("Quiz", 0)); changed(); renderCourses(); };
+
+    const box = card.querySelector(".comps");
+    box.style.cssText = "display:flex;flex-direction:column;gap:6px";
+    c.comps.forEach((k, j) => {
+      const row = document.createElement("div");
+      row.className = "comp";
+      row.innerHTML = `
+        <input id="cn-${i}-${j}" type="text" aria-label="Kalem adı">
+        <span class="pct"><input id="cw-${i}-${j}" type="number" min="0" max="100" inputmode="numeric" aria-label="Yüzde"></span>
+        <input id="cs-${i}-${j}" type="number" min="0" max="100" inputmode="decimal" placeholder="—" aria-label="Aldığın puan">
+        <button class="del" type="button" aria-label="Kalemi sil">×</button>`;
+      row.querySelector(`#cn-${i}-${j}`).value = k.name;
+      row.querySelector(`#cw-${i}-${j}`).value = k.weight;
+      row.querySelector(`#cs-${i}-${j}`).value = k.score;
+      row.querySelector(`#cn-${i}-${j}`).oninput = e => { k.name = e.target.value; save(); };
+      row.querySelector(`#cw-${i}-${j}`).oninput = e => { k.weight = e.target.value; refresh(); };
+      row.querySelector(`#cs-${i}-${j}`).oninput = e => { k.score = e.target.value; refresh(); };
+      row.querySelector(".del").onclick = () => { c.comps.splice(j, 1); changed(); renderCourses(); };
+      box.appendChild(row);
+    });
+    renderFoot(c, foot);
+    list.appendChild(card);
+  });
+}
+
+function renderScale() {
+  $("scaleEdit").innerHTML = LETTERS.map(g =>
+    `<label>${g} (${GRADES[g].toFixed(1)})<input id="sc-${g}" type="number" min="0" max="100" value="${state.scale[g]}"></label>`).join("");
+  for (const g of LETTERS) $("sc-" + g).oninput = e => { state.scale[g] = e.target.value; changed(); renderCourses(); };
+}
+
+function changed() { isExample = false; save(); renderResult(); }
+
+// ---- 7. BAŞLANGIÇ ----
+for (const k of ["curGpa", "curCredits", "springCredits"]) {
+  $(k).value = state[k];
+  $(k).oninput = e => { state[k] = e.target.value; changed(); };
+}
+$("addBtn").onclick = () => {
+  state.courses.push({ name: "", credits: 3, target: "B", comps: [comp("Midterm", 40), comp("Final", 60)] });
+  changed(); renderCourses();
+};
+renderScale();
+renderCourses();
+renderResult();
+</script>
