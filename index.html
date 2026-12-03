@@ -89,7 +89,19 @@ input[type=number] { font-family: var(--font-num); }
 .pct input { padding-right: 20px; }
 .addc { border: none; background: none; color: var(--accent); font-weight: 600; font-size: .85rem; padding: 2px 0; align-self: flex-start; }
 .card-foot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; font-size: .9rem; }
-.card-foot select { width: auto; padding: 6px 10px; }
+.chips-head { flex-basis: 100%; display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .8rem; }
+.chips { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
+.chip { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; min-height: 48px;
+  border: 1px solid var(--line); background: transparent; color: var(--fg); font-family: var(--font-num); font-weight: 700; font-size: .95rem; }
+.chip small { font-weight: 500; font-size: .72rem; color: var(--muted); }
+.chip.off { opacity: .45; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); opacity: 1; }
+.chip[aria-pressed="true"] small { color: var(--surface); }
+.scen { flex-basis: 100%; background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; }
+.scen ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.scen li { font-family: var(--font-num); font-size: .85rem; }
+.scen li span { color: var(--muted); }
 .grade-badge { font-family: var(--font-num); font-weight: 700; font-size: 1.05rem; color: var(--accent); }
 .hint { color: var(--muted); font-size: .85rem; flex-basis: 100%; }
 .hint b { color: var(--fg); font-family: var(--font-num); }
@@ -282,6 +294,9 @@ const num = v => (v === "" || v === null || isNaN(Number(v))) ? null : Number(v)
 
 // DEÜ: ders ortalaması en yakın tam sayıya yuvarlanır (89,5 → 90 → AA)
 const roundScore = s => Math.round(s + 1e-9);
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+// Harf notu için gereken en düşük ders ortalaması (yuvarlama sayesinde eşiğin 0,5 altı yeter)
+const thresholdFor = g => g === LETTERS[LETTERS.length - 1] ? 0 : Number(state.scale[g]) - 0.5;
 function letterFor(score) {
   const r = roundScore(score);
   for (const g of LETTERS) if (r >= (Number(state.scale[g]) || 0)) return g;
@@ -301,10 +316,9 @@ function courseInfo(c) {
     const avg = known * 100 / total;
     return { done: true, avg, letter: letterFor(avg), total };
   }
-  // Hedef harf için kalan sınavlarda gereken ortalama puan (yuvarlama sayesinde eşiğin 0,5 altı yeter)
-  const threshold = c.target === LETTERS[LETTERS.length - 1] ? 0 : Number(state.scale[c.target]) - 0.5;
-  const need = missing ? (threshold * total / 100 - known) / missing * 100 : null;
-  return { done: false, known, missing, need, letter: c.target, total };
+  // Her harf için kalan sınavlarda gereken ortalama puan
+  const needFor = g => missing ? (thresholdFor(g) * total / 100 - known) / missing * 100 : null;
+  return { done: false, known, missing, need: needFor(c.target), needFor, letter: c.target, total };
 }
 
 // ---- 6. GPA HESABI ----
@@ -368,25 +382,55 @@ function renderResult() {
 }
 
 // Ders kartının altındaki özet satırı
+// Quiz/ödev/proje gibi ek kalemi olan derslerde: "quizden X, finalden Y alırsan hedef olur" olasılıkları
+function scenarios(c, info) {
+  const miss = c.comps.filter(k => num(k.score) === null && (num(k.weight) || 0) > 0);
+  if (c.comps.length <= 2 || miss.length < 2) return null;   // sadece vize + final olanlara dokunma
+  const free = [...miss].reverse().find(k => /final/i.test(k.name)) || miss[miss.length - 1];
+  const others = miss.filter(k => k !== free);
+  const wo = others.reduce((a, k) => a + num(k.weight), 0), wf = num(free.weight);
+  const goal = thresholdFor(c.target) * info.total / 100 - info.known;
+  const rows = [];
+  let anyDone = false;
+  for (let v = 100; v >= 0; v -= 5) {
+    const f = (goal - wo * v / 100) / wf * 100;
+    if (f > 100) break;                       // bundan sonrası hep imkânsız
+    if (f <= 0) { if (rows.length && rows[rows.length - 1].f === 0) rows.pop(); rows.push({ v, f: 0 }); anyDone = true; continue; }
+    rows.push({ v, f: Math.ceil(f) });
+  }
+  if (!rows.length) return { free, others, rows };
+  // 4 tane, düşükten yükseğe yayılmış seç
+  const pick = rows.length <= 4 ? rows : [0, 1, 2, 3].map(i => rows[Math.round(i * (rows.length - 1) / 3)]);
+  return { free, others, rows: pick };
+}
+
 function renderFoot(c, foot) {
   const info = courseInfo(c);
-  const opts = LETTERS.map(g => `<option ${g === c.target ? "selected" : ""}>${g}</option>`).join("");
   let html;
   if (info.done) {
     html = `<span>Ders ortalaması <b class="num">${fmt(info.avg)}</b> → <b class="num">${roundScore(info.avg)}</b></span><span class="grade-badge">${info.letter}</span>`;
     if (FAILING.includes(info.letter)) html += `<span class="hint warn">${info.letter} başarısız not, dersi tekrar alman gerekir.</span>`;
   } else {
-    html = `<label>Hedef not <select aria-label="Hedef harf notu">${opts}</select></label>`;
+    html = `<div class="chips-head">Hedef harfi seç. Altındaki sayı: kalan sınavlarda gereken ortalama.</div>
+      <div class="chips" role="group" aria-label="Hedef harf notu">${LETTERS.map(g => {
+        const n = info.needFor(g);
+        const sub = n <= 0 ? "✓" : n > 100 ? "—" : Math.ceil(n);
+        return `<button type="button" class="chip${n > 100 ? " off" : ""}" data-g="${g}" aria-pressed="${g === c.target}">${g}<small>${sub}</small></button>`;
+      }).join("")}</div>`;
     let hint;
     if (info.need <= 0) hint = `Bu harfi garantiledin, kalan sınavlardan ne alırsan al yetiyor.`;
     else if (info.need > 100) hint = `<span class="warn">${c.target} için kalan sınavlardan ${fmt(info.need)} gerekiyor, bu mümkün değil. Hedefi düşür.</span>`;
     else hint = `${c.target} için kalan sınavlarda (%${info.missing}) ortalama en az <b>${Math.ceil(info.need)}</b> alman gerekiyor.`;
     html += `<span class="hint">${hint}</span>`;
+    const sc = scenarios(c, info);
+    if (sc && sc.rows.length) {
+      const items = sc.rows.map(r => `<li>${sc.others.map(k => `${esc(k.name)} ${r.v}`).join(" · ")} <span>→</span> ${esc(sc.free.name)} ${r.f === 0 ? "herhangi bir not" : r.f}</li>`).join("");
+      html += `<div class="scen"><span class="label">${c.target} için olasılıklar</span><ul>${items}</ul></div>`;
+    }
   }
   if (info.total !== 100) html += `<span class="hint warn">Yüzdelerin toplamı %${info.total}, 100 olmalı.</span>`;
   foot.innerHTML = html;
-  const sel = foot.querySelector("select");
-  if (sel) sel.onchange = e => { c.target = e.target.value; changed(); renderFoot(c, foot); };
+  foot.querySelectorAll(".chip").forEach(b => b.onclick = () => { c.target = b.dataset.g; changed(); renderFoot(c, foot); });
 }
 
 function renderCourses() {
