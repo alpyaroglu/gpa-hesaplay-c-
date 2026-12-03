@@ -3,7 +3,8 @@
 UAlbany (SUNY) değişim programı için 3.00 GPA hedefine ulaşmak üzere yaptığım hesaplayıcı.
 
 ## Ne yapar?
-- SUNY 4.00 ölçeğiyle (A=4.0, A-=3.7 … F=0) dönem ve genel GPA'yı hesaplar.
+- Dokuz Eylül harf sistemiyle (AA=4.00, BA=3.50, BB=3.00, CB=2.50, CC=2.00, DC=1.50, DD=1.00, FD=0.50, FF=0.00) dönem ve genel GPA'yı hesaplar.
+- Varsayılan puan aralıkları: AA 90–100, BA 85–89, BB 80–84, CB 75–79, CC 70–74, DC 65–69, DD 60–64, FD 50–59, FF 0–49.
 - Her ders için vize, ödev, proje gibi kalemleri yüzdeleriyle girmeni sağlar.
 - Hedef harf notu için finalden kaç alman gerektiğini gösterir.
 - Puan → harf tablosu düzenlenebilir.

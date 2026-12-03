@@ -95,7 +95,7 @@ button { font: inherit; cursor: pointer; border-radius: 10px; }
 .del:hover { color: var(--bad); border-color: var(--bad); }
 .add { border: 1px dashed var(--accent); background: transparent; color: var(--accent); padding: 10px; font-weight: 600; }
 .add:hover { background: var(--accent-soft); }
-.scale-edit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.scale-edit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .scale-edit label { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-num); font-size: .8rem; }
 .scale-edit input { padding: 6px 8px; }
 
@@ -174,15 +174,16 @@ summary { cursor: pointer; font-weight: 600; }
 </div>
 
 <script>
-// ---- 1. HARF NOTU → PUAN (SUNY 4.00 ölçeği) ----
-const GRADES = { "A": 4.0, "A-": 3.7, "B+": 3.3, "B": 3.0, "B-": 2.7, "C+": 2.3,
-                 "C": 2.0, "C-": 1.7, "D+": 1.3, "D": 1.0, "F": 0.0 };
+// ---- 1. HARF NOTU → KATSAYI (Dokuz Eylül 4.00 ölçeği) ----
+const GRADES = { "AA": 4.0, "BA": 3.5, "BB": 3.0, "CB": 2.5, "CC": 2.0,
+                 "DC": 1.5, "DD": 1.0, "FD": 0.5, "FF": 0.0 };
+const FAILING = ["FD", "FF"]; // başarısız notlar
 const LETTERS = Object.keys(GRADES);
 const TARGET = 3.0;
 
 // ---- 2. 100'lük puan → harf: her harf için en düşük puan (varsayılan, düzenlenebilir) ----
-const DEFAULT_SCALE = { "A": 93, "A-": 90, "B+": 87, "B": 83, "B-": 80, "C+": 77,
-                        "C": 73, "C-": 70, "D+": 67, "D": 60, "F": 0 };
+const DEFAULT_SCALE = { "AA": 90, "BA": 85, "BB": 80, "CB": 75, "CC": 70,
+                        "DC": 65, "DD": 60, "FD": 50, "FF": 0 };
 
 // ---- 3. DERSLER: syllabus'lardaki yüzdeler ----
 const comp = (name, weight) => ({ name, weight, score: "" });
@@ -190,16 +191,30 @@ const EXAMPLE = {
   curGpa: 2.82, curCredits: 30, springCredits: 18,
   scale: { ...DEFAULT_SCALE },
   courses: [
-    { name: "MRK 2001 Principles of Marketing", credits: 3, target: "B+", comps: [comp("Midterm", 40), comp("Final", 60)] },
-    { name: "QMT 2007 Management Science", credits: 3, target: "B", comps: [comp("Midterm", 30), comp("Ödev", 30), comp("Final", 40)] },
-    { name: "MNO 2003 Managing Individuals at Work", credits: 3, target: "A-", comps: [comp("Midterm", 40), comp("Term Project", 20), comp("Final", 40)] },
-    { name: "FIN 2003 Financial System and Environment", credits: 3, target: "B", comps: [comp("Midterm", 30), comp("Quiz", 20), comp("Final", 50)] }
+    { name: "MRK 2001 Principles of Marketing", credits: 3, target: "BA", comps: [comp("Midterm", 40), comp("Final", 60)] },
+    { name: "QMT 2007 Management Science", credits: 3, target: "BB", comps: [comp("Midterm", 30), comp("Ödev", 30), comp("Final", 40)] },
+    { name: "MNO 2003 Managing Individuals at Work", credits: 3, target: "BA", comps: [comp("Midterm", 40), comp("Term Project", 20), comp("Final", 40)] },
+    { name: "FIN 2003 Financial System and Environment", credits: 3, target: "BB", comps: [comp("Midterm", 30), comp("Quiz", 20), comp("Final", 50)] }
   ]
 };
 
 // ---- 4. KAYDETME (bu tarayıcıda) ----
-const KEY = "gpa-hedef-v2";
-function load() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+const KEY = "gpa-hedef-v3";
+// Eski (SUNY harfli) kayıtları DEÜ harflerine çevir: dersler ve puanlar korunur, tablo sıfırlanır
+const OLD_TO_DEU = { "A": "AA", "A-": "BA", "B+": "BA", "B": "BB", "B-": "CB", "C+": "CB",
+                     "C": "CC", "C-": "DC", "D+": "DD", "D": "DD", "F": "FF" };
+function load() {
+  try {
+    const s = localStorage.getItem(KEY);
+    if (s) return JSON.parse(s);
+    const old = localStorage.getItem("gpa-hedef-v2");
+    if (!old) return null;
+    const st = JSON.parse(old);
+    st.scale = { ...DEFAULT_SCALE };
+    for (const c of st.courses || []) c.target = OLD_TO_DEU[c.target] || "BB";
+    return st;
+  } catch (e) { return null; }
+}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 let state = load() || structuredClone(EXAMPLE);
 let isExample = !load();
@@ -210,7 +225,7 @@ const num = v => (v === "" || v === null || isNaN(Number(v))) ? null : Number(v)
 
 function letterFor(score) {
   for (const g of LETTERS) if (score >= (Number(state.scale[g]) || 0)) return g;
-  return "F";
+  return "FF";
 }
 
 // ---- 5. BİR DERSİN DURUMU ----
@@ -288,6 +303,7 @@ function renderFoot(c, foot) {
   let html;
   if (info.done) {
     html = `<span>Ders ortalaması <b class="num">${fmt(info.avg)}</b></span><span class="grade-badge">${info.letter}</span>`;
+    if (FAILING.includes(info.letter)) html += `<span class="hint warn">${info.letter} başarısız not, dersi tekrar alman gerekir.</span>`;
   } else {
     html = `<label>Hedef not <select aria-label="Hedef harf notu">${opts}</select></label>`;
     let hint;
@@ -353,7 +369,7 @@ function renderCourses() {
 
 function renderScale() {
   $("scaleEdit").innerHTML = LETTERS.map(g =>
-    `<label>${g} (${GRADES[g].toFixed(1)})<input id="sc-${g}" type="number" min="0" max="100" value="${state.scale[g]}"></label>`).join("");
+    `<label>${g} (${GRADES[g].toFixed(2)})<input id="sc-${g}" type="number" min="0" max="100" value="${state.scale[g]}"></label>`).join("");
   for (const g of LETTERS) $("sc-" + g).oninput = e => { state.scale[g] = e.target.value; changed(); renderCourses(); };
 }
 
@@ -365,7 +381,7 @@ for (const k of ["curGpa", "curCredits", "springCredits"]) {
   $(k).oninput = e => { state[k] = e.target.value; changed(); };
 }
 $("addBtn").onclick = () => {
-  state.courses.push({ name: "", credits: 3, target: "B", comps: [comp("Midterm", 40), comp("Final", 60)] });
+  state.courses.push({ name: "", credits: 3, target: "BB", comps: [comp("Midterm", 40), comp("Final", 60)] });
   changed(); renderCourses();
 };
 renderScale();
