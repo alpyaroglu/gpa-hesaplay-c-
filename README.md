@@ -9,6 +9,8 @@ UAlbany (SUNY) değişim programı için 3.00 GPA hedefine ulaşmak üzere yapt�
 - Her ders için vize, ödev, proje gibi kalemleri yüzdeleriyle girmeni sağlar.
 - Hedef harf notu için finalden kaç alman gerektiğini gösterir.
 - Puan → harf tablosu düzenlenebilir.
+- Birden fazla kişi: Alp'in 2026-2027 Güz dersleri hazır gelir; "Yeni kişi" ile herkes boş bir hesapla kendi derslerini girebilir.
+- Ortalama AKTS'ye ya da yerel krediye göre ağırlıklandırılabilir (varsayılan AKTS).
 
 ## Nasıl açılır?
 `index.html` dosyasını tarayıcıda açman yeterli. Kurulum gerekmez.
