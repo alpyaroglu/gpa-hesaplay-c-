@@ -223,8 +223,11 @@ const $ = id => document.getElementById(id);
 const fmt = n => (Math.round(n * 100) / 100).toFixed(2);
 const num = v => (v === "" || v === null || isNaN(Number(v))) ? null : Number(v);
 
+// DEÜ: ders ortalaması en yakın tam sayıya yuvarlanır (89,5 → 90 → AA)
+const roundScore = s => Math.round(s + 1e-9);
 function letterFor(score) {
-  for (const g of LETTERS) if (score >= (Number(state.scale[g]) || 0)) return g;
+  const r = roundScore(score);
+  for (const g of LETTERS) if (r >= (Number(state.scale[g]) || 0)) return g;
   return "FF";
 }
 
@@ -241,8 +244,9 @@ function courseInfo(c) {
     const avg = known * 100 / total;
     return { done: true, avg, letter: letterFor(avg), total };
   }
-  // Hedef harf için kalan sınavlarda gereken ortalama puan
-  const need = missing ? (Number(state.scale[c.target]) - known) / missing * 100 : null;
+  // Hedef harf için kalan sınavlarda gereken ortalama puan (yuvarlama sayesinde eşiğin 0,5 altı yeter)
+  const threshold = c.target === LETTERS[LETTERS.length - 1] ? 0 : Number(state.scale[c.target]) - 0.5;
+  const need = missing ? (threshold * total / 100 - known) / missing * 100 : null;
   return { done: false, known, missing, need, letter: c.target, total };
 }
 
@@ -302,7 +306,7 @@ function renderFoot(c, foot) {
   const opts = LETTERS.map(g => `<option ${g === c.target ? "selected" : ""}>${g}</option>`).join("");
   let html;
   if (info.done) {
-    html = `<span>Ders ortalaması <b class="num">${fmt(info.avg)}</b></span><span class="grade-badge">${info.letter}</span>`;
+    html = `<span>Ders ortalaması <b class="num">${fmt(info.avg)}</b> → <b class="num">${roundScore(info.avg)}</b></span><span class="grade-badge">${info.letter}</span>`;
     if (FAILING.includes(info.letter)) html += `<span class="hint warn">${info.letter} başarısız not, dersi tekrar alman gerekir.</span>`;
   } else {
     html = `<label>Hedef not <select aria-label="Hedef harf notu">${opts}</select></label>`;
