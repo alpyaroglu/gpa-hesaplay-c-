@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alp 2027</title>
+<meta name="claude:search" content="Kişisel hedef ve gün takip paneli. Günlük plan, alışkanlıklar, su, uyku, kilo, haftalık takvim, hedef haritası, yaşam dengesi ve not ortalaması hesabı tek ekranda. Gece toprak kort çizimi üzerinde koyu yeşil tasarım; tenis topu gün tamamlandıkça fileyi geçer. Life dashboard, habit tracker, planner, GPA calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a211d;--card:#12302a;--in:#0c2621;--line:#25493f;--ink:#f1f5ec;--dim:#a9c0b5;--clay:#c8643a;--clay2:#e98d62;--ball:#dcef58;--h:'Sofia Sans Condensed','Arial Narrow',sans-serif}
+*{box-sizing:border-box;min-width:0}html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Sofia Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font:800 clamp(34px,6vw,52px)/1.05 var(--h)}h2{font:800 23px/1.15 var(--h)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+input:not([type=checkbox],[type=range]),select,textarea{width:100%;min-height:44px;padding:9px 13px;background:var(--in);border:1px solid var(--line);border-radius:12px}
+::placeholder{color:#86a196}:focus-visible{outline:2px solid var(--ball);outline-offset:2px}
+.btn{flex:none;min-height:44px;padding:8px 18px;border-radius:12px;background:var(--ball);color:#14251a;font-weight:700}.ghost{background:#1c4038;color:var(--ink)}
+.card{background:var(--card);border-radius:20px;padding:20px;box-shadow:inset 0 1px #2c5348}.dim{color:var(--dim);font-size:14px}.big{font:800 44px/1 var(--h)}
+.row{display:flex;gap:10px;align-items:center}.sp{justify-content:space-between}.scroll{overflow-x:auto}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.splash{position:fixed;inset:0;z-index:50;background:#071815;visibility:hidden;pointer-events:none;display:grid;place-items:center;font:800 64px var(--h);animation:sp 1.25s ease-in-out}
+@keyframes sp{0%,45%{visibility:visible;clip-path:circle(150% at 100% 0)}99%{visibility:visible;clip-path:circle(0 at 100% 0)}100%{visibility:hidden}}
+nav{position:fixed;z-index:20;left:16px;top:50%;transform:translateY(-50%);display:grid;gap:8px;padding:10px;border-radius:40px;background:#061512;box-shadow:inset 0 1px #234239}
+nav a{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;align-content:center;color:var(--dim);text-decoration:none;font-size:13px;line-height:1.2;transition:.2s}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{background:var(--ball);color:#14251a;font-weight:700}
+main{padding:0 20px 60px 112px;max-width:1360px;margin:auto}
+#msg{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:#4a2716}
+@media(max-width:760px){nav{left:10px;right:10px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:none;grid-template-columns:repeat(4,1fr);padding:6px}nav a{width:auto;height:52px;border-radius:30px}main{padding:0 16px 110px}}
+</style>
+<div class="splash" aria-hidden="true">2027</div>
+<nav aria-label="Bölümler">
+<a href="#bugun"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 6c4 3 4 9 0 12M19 6c-4 3-4 9 0 12"/></svg>Bugün</a>
+<a href="#hafta"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/></svg>Hafta</a>
+<a href="#hedef"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="17" cy="20" r="2"/><path d="M10 10 6.500 6.500M14 10l3.500-2.700M13.500 14.500 16 18"/></svg>Hedef</a>
+<a href="#okul"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zM6 11v6c4 3 8 3 12 0v-6"/></svg>Okul</a>
+</nav>
+<main><p id="msg" role="status">Kayıtların yükleniyor…</p>
+
+<section id="v-bugun">
+<style>
+.hero{position:relative;margin:16px 0;border-radius:26px;overflow:hidden;background:#071a17;height:clamp(300px,38vw,400px)}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}.hero>div{position:absolute;left:26px;right:26px;top:24px}
+.hero .score{top:auto;bottom:20px;display:flex;justify-content:space-between;align-items:end;gap:12px}.hero .score p{background:#071a17d9;border-radius:12px;padding:6px 12px}
+#ball{transition:transform .7s cubic-bezier(.3,.7,.3,1)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media(max-width:980px){.c4,.c5,.c6,.c7,.c8{grid-column:span 6}}@media(max-width:620px){.grid>*{grid-column:1/-1}}
+.li{display:flex;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid var(--line)}.li:last-child{border:0}.li .t{flex:1;overflow-wrap:anywhere}.li.on .t{color:var(--dim);text-decoration:line-through}
+.ck{flex:none;width:44px;height:44px;margin-left:-9px;display:grid;place-items:center}.ck i{width:25px;height:25px;border:2px solid #6d9384;border-radius:50%;transition:.2s}.on .ck i{background:var(--ball);border-color:var(--ball);box-shadow:inset 0 0 0 5px var(--card)}
+.x{width:40px;height:44px;color:#86a196;font-size:20px;flex:none}.x:hover{color:var(--clay2)}
+.dots{display:flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;background:#28493f}.dots .y{background:var(--clay2)}
+.st{width:46px;height:46px;border-radius:50%;background:#1c4038;font-size:22px;font-weight:700}
+.glass{width:62px;height:84px;border:3px solid #cfe2d8;border-top:0;border-radius:4px 4px 14px 14px;overflow:hidden;display:flex;align-items:end}.glass i{display:block;width:100%;background:#7cc7d8;transition:height .4s}
+.bars{display:flex;align-items:end;gap:6px;height:84px;flex:1}.bars div{flex:1;display:grid;align-content:end;height:100%;text-align:center;font-size:13px;color:var(--dim)}.bars i{display:block;border-radius:5px;background:#3a6457}.bars .now i{background:var(--clay2)}
+form.add{display:flex;gap:8px;margin-top:12px}.empty{color:var(--dim);padding:12px 0}
+@media(max-width:620px){.hero .score p{font-size:15px;white-space:nowrap}.hero .big{font-size:34px}}
+</style>
+<div class="hero">
+<svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="g1" x2="0" y2="1"><stop stop-color="#071a17"/><stop offset="1" stop-color="#174238"/></linearGradient><linearGradient id="g2" x2="0" y2="1"><stop stop-color="#8e4022"/><stop offset="1" stop-color="#cf6a3e"/></linearGradient><linearGradient id="g3" x2="0" y2="1"><stop stop-color="#f6f7d8" stop-opacity=".3"/><stop offset="1" stop-color="#f6f7d8" stop-opacity="0"/></linearGradient></defs>
+<rect width="1000" height="400" fill="url(#g1)"/><path d="M0 190q60-34 130-16t150-14 170 10 180-14 170 12 200-8v70H0z" fill="#0b2822"/>
+<g transform="translate(0 42)"><path d="M845 62 560 400H1000V62z" fill="url(#g3)"/><path d="M858 56v154" stroke="#04100e" stroke-width="7"/><path d="M822 40h72v22h-72z" fill="#04100e"/><path d="M828 45h17v12h-17zm21 0h17v12h-17zm21 0h17v12h-17z" fill="#fbfbdf"/></g>
+<path d="M0 208h1000v192H0z" fill="#0f3a31"/><path d="M225 222h550l330 178H-105z" fill="url(#g2)"/>
+<g fill="none" stroke="#f4ecdf" stroke-width="4"><path d="M285 232h430l235 168M285 232 50 400"/><path d="M325 232 128 400M675 232l197 168M303 252h394M500 252v90M196 342h608" stroke-width="3"/></g>
+<path d="M170 262h660v46H170z" fill="#04100e" opacity=".5"/><path d="M170 274h660M170 285h660M170 296h660" stroke="#dfe9e0" stroke-opacity=".22"/><path d="M166 258h668v7H166z" fill="#f7f5ec"/><path d="M164 254h7v58h-7zM829 254h7v58h-7z" fill="#04100e"/>
+<path id="arc" d="M215 372Q470 10 712 246" fill="none" stroke="#dcef58" stroke-opacity=".55" stroke-width="2.500" stroke-dasharray="3 9" stroke-linecap="round"/>
+<g id="ball"><circle r="15" fill="#dcef58"/><path d="M-11-10q9 10 0 20M11-10q-9 10 0 20" fill="none" stroke="#fff" stroke-width="2.500"/></g></svg>
+<div><h1 id="hi">Merhaba Alp</h1><p id="sub" class="dim" style="font-size:17px"></p></div>
+<div class="score"><p><b class="big" id="score">0</b> <span id="scoreT">tamamlandı</span></p><p id="year"></p></div>
+</div>
+<div class="grid">
+<div class="card c7"><div class="row sp"><h2>Bugünün planı</h2><span class="dim" id="planN"></span></div><div id="plan"></div>
+<form class="add" data-f="quick"><input id="quick" autocomplete="off" aria-label="Plan ekle" placeholder="Yarın 19:00 antrenman 90 dk"><button class="btn">Ekle</button></form></div>
+<div class="card c5"><div class="row sp"><h2>Alışkanlıklar</h2><span class="dim">son 7 gün</span></div><div id="habits"></div>
+<form class="add" data-f="habit"><input id="nhabit" autocomplete="off" aria-label="Alışkanlık ekle" placeholder="Yeni alışkanlık"><button class="btn ghost">Ekle</button></form></div>
+<div class="card c4"><h2>Su</h2><div class="row" style="margin-top:14px;gap:16px"><div class="glass"><i id="wfill"></i></div><div><p><b class="big" id="water">0</b><span class="dim"> / 8 bardak</span></p><div class="row" style="margin-top:8px"><button class="st" data-a="water" data-n="-1" aria-label="Bir bardak azalt">−</button><button class="st" data-a="water" data-n="1" aria-label="Bir bardak ekle">+</button></div></div></div></div>
+<div class="card c4"><h2>Uyku</h2><div class="row" style="margin-top:14px;gap:16px"><div><p><b class="big" id="sleep">0</b><span class="dim"> saat</span></p><div class="row" style="margin-top:8px"><button class="st" data-a="sleep" data-n="-.5" aria-label="Yarım saat azalt">−</button><button class="st" data-a="sleep" data-n=".5" aria-label="Yarım saat ekle">+</button></div></div><div class="bars" id="sbars"></div></div></div>
+<div class="card c4"><div class="row sp"><h2>Kilo</h2><span class="dim" id="kgD"></span></div><p><b class="big" id="kg">–</b><span class="dim"> kg</span></p><svg id="kgC" style="width:100%;height:54px;display:block" role="img" aria-label="Kilo değişimi"></svg><form class="add" data-f="kg" style="margin-top:6px"><input id="nkg" inputmode="decimal" autocomplete="off" aria-label="Bugünkü kilo" placeholder="Bugünkü kilo"><button class="btn ghost">Kaydet</button></form></div>
+<div class="card c4"><h2>Liste</h2><div id="list"></div><form class="add" data-f="task"><input id="ntask" autocomplete="off" aria-label="Listeye ekle" placeholder="Saati olmayan iş"><button class="btn ghost">Ekle</button></form></div>
+<div class="card c4"><h2>Bırakma sayacı</h2><div id="quits"></div><form class="add" data-f="quit"><input id="nquit" autocomplete="off" aria-label="Sayaç ekle" placeholder="Neyi bırakıyorsun?"><button class="btn ghost">Başlat</button></form></div>
+<div class="card c4"><h2>Günün cümlesi</h2><textarea id="note" data-s rows="3" maxlength="300" style="margin-top:12px" aria-label="Günün cümlesi" placeholder="Bugünden aklında ne kalsın?"></textarea><div id="notes" class="dim"></div></div>
+</div></section>
+
+<section id="v-hafta" hidden>
+<style>
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin:28px 0 16px}
+.week{position:relative;display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));min-width:800px}.wh{padding:4px 0 12px;text-align:center;color:var(--dim)}.wh b{display:block;font:800 28px/1 var(--h);color:var(--ink)}.wh.now b{color:var(--ball)}
+.col{position:relative;height:816px;border-left:1px solid var(--line);background:repeating-linear-gradient(#0000 0 47px,#1d4037 47px 48px)}.col.now{background-color:#17392f}.hrs{position:relative;font-size:13px;color:var(--dim)}.hrs span{position:absolute;top:0;transform:translateY(-50%)}
+.ev{position:absolute;left:3px;right:3px;overflow:hidden;padding:4px 8px;border-radius:9px;background:var(--clay);color:#fff;text-align:left;font-size:14px;line-height:1.2;font-weight:600;touch-action:auto}.ev small{display:block;font-size:13px;font-weight:400}.ev.rep{background:#2f6b5b}.ev.on{opacity:.55;text-decoration:line-through}.ev.drag{z-index:5;box-shadow:0 10px 24px #0008;opacity:.9}
+</style>
+<div class="head"><div><h1 id="wkT">Hafta</h1><p class="dim" id="wkS"></p></div><div class="row"><button class="st" data-a="wk" data-n="-1" aria-label="Önceki hafta">‹</button><button class="btn ghost" data-a="wk" data-n="0">Bu hafta</button><button class="st" data-a="wk" data-n="1" aria-label="Sonraki hafta">›</button><button class="btn" data-a="newev">Plan ekle</button></div></div>
+<div class="card scroll" id="wkBox"><div class="week" id="week"></div></div><p class="dim" style="margin-top:10px">Düzenlemek için plana dokun. Bilgisayarda sürükleyerek taşı. Yeşil bloklar her hafta tekrarlar.</p>
+</section>
+
+<section id="v-hedef" hidden>
+<style>
+.map{position:relative;height:440px;background:#0c2822;border-radius:20px;overflow:hidden}.map svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);width:118px;height:118px;border-radius:50%;padding:10px;background:#1c4038;font:700 15px/1.15 'Sofia Sans',sans-serif;display:grid;place-content:center;gap:4px;transition:background .2s;overflow-wrap:anywhere}.node small{font-size:13px;font-weight:400;color:var(--dim)}.node.sel{background:var(--clay);color:#fff}.node.sel small{color:#fff}.node.mid{background:var(--ball);color:#14251a;font:800 26px/1 var(--h);width:128px;height:128px;cursor:default}
+.area{display:grid;grid-template-columns:78px 1fr 26px;gap:12px;align-items:center;min-height:44px}.area b{text-align:right;font:800 22px var(--h)}input[type=range]{width:100%;min-height:44px;accent-color:var(--ball)}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);grid-auto-columns:14px;gap:3px;width:max-content;padding:4px}.heat i{border-radius:3px;background:#1b3d35}.heat .n{outline:2px solid var(--ink)}
+</style>
+<div class="head"><div><h1>2027 hedeflerin</h1><p class="dim" id="gS"></p></div><form class="row" data-f="goal"><input id="ngoal" autocomplete="off" aria-label="Yeni hedef" placeholder="Yeni hedef" maxlength="40"><button class="btn">Ekle</button></form></div>
+<div class="grid"><div class="map c7" id="map"></div>
+<div class="card c5"><div class="row sp"><h2 id="gT">Bir hedef seç</h2><button class="x" id="gX" data-a="delgoal" aria-label="Hedefi sil">×</button></div><div id="steps"></div><form class="add" data-f="step" id="fstep"><input id="nstep" autocomplete="off" aria-label="Adım ekle" placeholder="Sıradaki adım"><button class="btn ghost">Ekle</button></form></div>
+<div class="card c7"><h2>Yaşam dengesi</h2><p class="dim">Her alana bugün 10 üzerinden kaç verirsin?</p><div id="areas" style="margin-top:8px"></div></div>
+<div class="card c5"><svg id="radar" viewBox="-150 -125 300 250" style="width:100%;height:100%;min-height:250px" role="img" aria-label="Yaşam dengesi grafiği"></svg></div>
+<div class="card c12"><div class="row sp"><h2>Yılın her günü</h2><span class="dim" id="heatS"></span></div><div class="scroll" id="heatBox" style="margin-top:12px"><div class="heat" id="heat"></div></div></div></div>
+</section>
+
+<section id="v-okul" hidden>
+<style>
+.need{background:var(--clay);border-radius:26px;padding:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:center;color:#fff;margin-top:16px}.need .num{font:800 clamp(90px,15vw,160px)/.85 var(--h)}.need p{font-size:18px;max-width:42ch}
+.sc{position:relative;height:120px}.sc .tr{position:absolute;left:0;right:0;top:56px;height:12px;border-radius:8px;background:#7c3518}.sc .f{height:100%;border-radius:8px;background:var(--ball);transition:width .5s}.sc span{position:absolute;transform:translateX(-50%);white-space:nowrap;font-weight:700;font-size:15px}.sc span::after{content:'';position:absolute;left:50%;width:2px;height:16px;background:#fff}.sc .up{top:12px}.sc .up::after{top:25px}.sc .dn{top:86px}.sc .dn::after{bottom:25px}
+.f4{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.f4 label{font-size:14px;color:var(--dim)}
+.co{display:grid;grid-template-columns:minmax(0,1fr) 62px 104px 40px;gap:8px;align-items:center;min-height:54px;border-bottom:1px solid var(--line)}.co span:nth-child(1){overflow-wrap:anywhere}
+.cf{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;margin-top:14px}
+@media(max-width:620px){.need{grid-template-columns:1fr;padding:22px}}
+</style>
+<div class="need"><div><p id="nT"></p><div class="num" id="nN">–</div></div><div><p id="nP"></p><div class="sc" id="sc"></div></div></div>
+<div class="grid" style="margin-top:14px"><div class="card c7"><div class="row sp"><h2>Bu yılın dersleri</h2><span class="dim" id="coS"></span></div><div id="courses"></div>
+<form class="cf" data-f="course"><input id="nco" autocomplete="off" aria-label="Ders adı" placeholder="Ders adı"><input id="ncr" inputmode="decimal" aria-label="Kredi" placeholder="Kredi"><button class="btn">Ekle</button></form></div>
+<div class="card c5"><h2>Hesabın dayanağı</h2><div class="f4"><label>1. sınıf ortalaması<input id="p-g0" data-s inputmode="decimal"></label><label>1. sınıf kredisi<input id="p-c0" data-s inputmode="decimal"></label><label>Hedef ortalama<input id="p-tg" data-s inputmode="decimal"></label><label>Bu yılın kredisi<input id="p-c1" data-s inputmode="decimal"></label></div><p class="dim" style="margin-top:14px">Hedef, iki yılın genel ortalaması olarak alındı. Krediler başlangıç için 30 + 30 varsayıldı; transkriptindeki sayılarla değiştir. Harf karşılıkları 4'lük Amerikan ölçeğine göre.</p></div></div>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:24px;width:min(440px,calc(100vw - 32px))}dialog::backdrop{background:#04100ecc}dialog label{display:block;margin-top:12px;font-size:14px;color:var(--dim)}
+#toast{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#14251a;border-radius:14px;padding:6px 8px 6px 18px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px)}#toast button{min-height:44px;padding:0 12px;font-weight:700}
+</style>
+<dialog id="dlg" aria-labelledby="dT"><form data-f="ev"><h2 id="dT">Plan</h2><label>Ne yapacaksın?<input id="e-t" required maxlength="80" autocomplete="off"></label><label>Gün<input id="e-d" type="date" required></label><div class="f4" style="margin-top:0"><label>Saat<input id="e-h" type="time" required></label><label>Süre (dk)<input id="e-m" type="number" min="15" max="720" step="5" required></label></div><label class="row" style="min-height:44px;color:var(--ink);font-size:16px"><input type="checkbox" id="e-r" style="width:22px;height:22px;accent-color:var(--ball)">Her hafta tekrarla</label><div class="row sp" style="margin-top:14px"><button type="button" class="btn ghost" id="e-x" data-a="delev">Sil</button><span class="row"><button type="button" class="btn ghost" data-a="close">Vazgeç</button><button class="btn">Kaydet</button></span></div></form></dialog>
+<div id="toast" role="status" hidden><span></span><button data-a="undo">Geri al</button></div>
+
+<script>
+/* YEREL KAYIT: claude.ai dışında (dosyadan, localhost'tan veya GitHub Pages'ten) açılınca veritabanının yerine localStorage kullanır. claude.ai'de hiç çalışmaz. */
+if(!window.claude&&(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname)||location.hostname.endsWith('.github.io'))){document.write('<script src="seed.js"><\/script>');
+ window.claude={use:async n=>{if(n!=='db')return null;const K='alp2027';let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){return null}D??=structuredClone(window.SEED||{});
+ const L=[],snap=c=>({docs:Object.keys(D).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>D[k]})),metadata:{fromCache:false}}),put=(p,v)=>{if(v)D[p]=v;else delete D[p];localStorage.setItem(K,JSON.stringify(D));const c=p.split('/')[0];L.forEach(([x,f])=>x===c&&f(snap(c)))};
+ return{collection:c=>({get:async()=>snap(c),onSnapshot:f=>{L.push([c,f]);queueMicrotask(()=>f(snap(c)))}}),doc:p=>({set:async v=>put(p,v),delete:async()=>put(p)})}}}}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN},tr=(n,d=2)=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),dt=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)},add=(k,n)=>{const d=dt(k);d.setDate(d.getDate()+n);return key(d)},diff=(a,b)=>Math.round((dt(b)-dt(a))/864e5),today=()=>key(new Date()),mon=k=>add(k,-((dt(k).getDay()+6)%7)),fmt=(k,o)=>dt(k).toLocaleDateString('tr-TR',o);
+const mins=h=>{const[a,b]=h.split(':');return a*60+ +b},hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const COLS=['days','habits','events','tasks','goals','courses','weights','quits','meta'],S={};COLS.forEach(c=>S[c]={});
+let db=null,ready=false,view='bugun',wk=mon(today()),sel=null,ed=null,undo=null,tt;
+const busy={};
+async function push(c,id){const k=c+'/'+id;if(busy[k]){busy[k]=2;return}busy[k]=1;
+ try{do{busy[k]=1;const v=S[c][id];if(db)await(v?db.doc(k).set(JSON.parse(JSON.stringify(v))):db.doc(k).delete())}while(busy[k]===2)}
+ catch(e){say('Son değişiklik kaydedilemedi. Bağlantını kontrol edip tekrar dene.')}delete busy[k]}
+function save(c,id,v){if(!ready)return;if(v)S[c][id]=v;else delete S[c][id];push(c,id);render()}
+function drop(c,id,name){const old=S[c][id];if(!old||!ready)return;save(c,id,null);undo=()=>save(c,id,old);$('toast').firstChild.textContent=name+' silindi';$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000)}
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+const list=c=>Object.entries(S[c]).map(([id,v])=>({...v,id})).sort((a,b)=>(a.o??0)-(b.o??0)||(a.id<b.id?-1:1));
+const day=k=>S.days[k]||{},setDay=(k,p)=>save('days',k,{...day(k),...p}),P=()=>({g0:2.82,c0:30,tg:3,c1:30,areas:{},...S.meta.profile});
+const evs=k=>list('events').filter(e=>e.date===k||(e.rep&&e.date<k&&diff(e.date,k)%7===0)).sort((a,b)=>mins(a.h)-mins(b.h));
+const flip=(k,id)=>{const d={...(day(k).done||{})};d[id]?delete d[id]:d[id]=1;setDay(k,{done:d})};
+const ratio=k=>{const ids=[...list('habits').filter(h=>!h.from||h.from<=k),...evs(k)].map(x=>x.id),d=day(k).done||{};return{n:ids.filter(i=>d[i]).length,t:ids.length}};
+const ck=(a,id,t)=>`<button class="ck" data-a="${a}" data-id="${esc(id)}" aria-label="${esc(t)}: tamamla veya geri al"><i></i></button>`,x=(c,id,t)=>`<button class="x" data-a="del" data-c="${c}" data-id="${esc(id)}" aria-label="${esc(t)} sil">×</button>`;
+const put=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+
+function rBugun(){const k=today(),d=day(k),dn=d.done||{},now=new Date(),h=now.getHours(),nm=now.getHours()*60+now.getMinutes(),E=evs(k),r=ratio(k);
+ $('hi').textContent=(h<6?'İyi geceler':h<12?'Günaydın':h<18?'İyi günler':'İyi akşamlar')+' Alp';
+ const nx=E.find(e=>mins(e.h)>nm&&!dn[e.id]);$('sub').textContent=fmt(k,{day:'numeric',month:'long',weekday:'long'})+(nx?`, sırada ${nx.h} ${nx.t}`:'');
+ $('score').textContent=r.n+'/'+r.t;const y=now.getFullYear();$('year').textContent=y<2027?`2027'ye ${diff(k,'2027-01-01')} gün`:`${y} bitimine ${diff(k,y+'-12-31')} gün`;
+ const p=$('arc').getPointAtLength($('arc').getTotalLength()*(r.t?r.n/r.t:0));$('ball').style.transform=`translate(${p.x}px,${p.y}px)`;
+ $('planN').textContent=E.length?E.filter(e=>dn[e.id]).length+' / '+E.length:'';
+ put($('plan'),E.map(e=>`<div class="li ${dn[e.id]?'on':''}">${ck('tick',e.id,e.t)}<b style="width:48px">${esc(e.h)}</b><span class="t">${esc(e.t)} <span class="dim">${+e.m||60} dk</span></span><button class="x" data-a="ev" data-id="${esc(e.id)}" data-d="${k}" aria-label="${esc(e.t)} düzenle">⋯</button></div>`).join('')||'<p class="empty">Bugün için plan yok. Aşağıya gün ve saatiyle yaz, takvime kendisi yerleşsin.</p>');
+ put($('habits'),list('habits').map(b=>{let s=dn[b.id]?1:0,q=add(k,-1);while((day(q).done||{})[b.id]){s++;q=add(q,-1)}return`<div class="li ${dn[b.id]?'on':''}">${ck('tick',b.id,b.t)}<span class="t">${esc(b.t)}${s>1?`<br><span class="dim">${s} gün seri</span>`:''}</span><span class="dots">${[6,5,4,3,2,1,0].map(i=>`<i class="${(day(add(k,-i)).done||{})[b.id]?'y':''}"></i>`).join('')}</span>${x('habits',b.id,b.t)}</div>`}).join('')||'<p class="empty">Her gün tekrarlamak istediğin ilk şeyi ekle.</p>');
+ $('water').textContent=d.water||0;$('wfill').style.height=Math.min(100,(d.water||0)/8*100)+'%';$('sleep').textContent=tr(d.sleep||0,(d.sleep||0)%1?1:0);
+ put($('sbars'),[6,5,4,3,2,1,0].map(i=>{const q=add(k,-i),v=day(q).sleep||0;return`<div class="${i?'':'now'}"><i style="height:${Math.max(4,Math.min(60,v*6))}px"></i>${fmt(q,{weekday:'narrow'})}</div>`}).join(''));
+ const W=Object.keys(S.weights).sort(),last=W.at(-1);$('kg').textContent=last?tr(S.weights[last].kg,1):'–';$('kgD').textContent=W.length>1?(v=>(v>0?'+':'')+tr(v,1)+' kg, başlangıçtan beri')(S.weights[last].kg-S.weights[W[0]].kg):last?fmt(last,{day:'numeric',month:'long'}):'';drawKg(W);
+ put($('list'),list('tasks').map(t=>`<div class="li ${t.done?'on':''}">${ck('task',t.id,t.t)}<span class="t">${esc(t.t)}</span>${x('tasks',t.id,t.t)}</div>`).join('')||'<p class="empty">Listen boş.</p>');
+ put($('quits'),list('quits').map(q=>`<div class="li"><b class="big" style="font-size:32px;width:44px">${Math.max(0,diff(q.since,k))}</b><span class="t">${esc(q.t)}<br><span class="dim">gündür</span></span><button class="btn ghost" data-a="slip" data-id="${esc(q.id)}">Bozdum</button>${x('quits',q.id,q.t)}</div>`).join('')||'<p class="empty">Bıraktığın her şey gün gün burada sayılır.</p>');
+ if(document.activeElement!==$('note')&&!nt)$('note').value=d.note||'';
+ put($('notes'),Object.keys(S.days).filter(q=>q<k&&S.days[q].note).sort().reverse().slice(0,3).map(q=>`<p style="margin-top:8px"><b>${fmt(q,{day:'numeric',month:'short'})}</b> ${esc(S.days[q].note)}</p>`).join(''))}
+function drawKg(W){const s=$('kgC'),w=s.clientWidth||260,v=W.slice(-30).map(k=>+S.weights[k].kg);if(!v.length)return put(s,'');const a=Math.min(...v)-.5,b=Math.max(...v)+.5,pt=v.map((n,i)=>[8+(v.length>1?i/(v.length-1):0)*(w-16),46-(n-a)/(b-a)*38]);put(s,`<path d="M0 50H${w}" stroke="#25493f"/><polyline points="${pt.join(' ')}" fill="none" stroke="#e98d62" stroke-width="3"/><circle cx="${pt.at(-1)[0]}" cy="${pt.at(-1)[1]}" r="5" fill="#dcef58"/>`)}
+
+const H0=7,PX=48;
+function rHafta(){const k=today(),D=[0,1,2,3,4,5,6].map(i=>add(wk,i));$('wkT').textContent=fmt(D[0],{day:'numeric',month:'long'})+' – '+fmt(D[6],{day:'numeric',month:'long'});
+ let n=0,d=0;D.forEach(q=>{const e=evs(q);n+=e.length;d+=e.filter(z=>(day(q).done||{})[z.id]).length});$('wkS').textContent=n?`${n} plan, ${d} tamamlandı`:'Bu hafta henüz boş';
+ put($('week'),'<div></div>'+D.map(q=>`<div class="wh ${q===k?'now':''}">${fmt(q,{weekday:'short'})}<b>${dt(q).getDate()}</b></div>`).join('')+`<div class="hrs">${Array.from({length:17},(_,i)=>`<span style="top:${i*PX}px">${i?String(H0+i).padStart(2,'0'):''}</span>`).join('')}</div>`+D.map(q=>{const L=evs(q),end=[];const pos=L.map(e=>{const a=mins(e.h);let c=end.findIndex(z=>z<=a);if(c<0)c=end.length;end[c]=a+(+e.m||60);return c});const w=Math.max(1,end.length);
+ return`<div class="col ${q===k?'now':''}" data-d="${q}">${L.map((e,i)=>{const top=Math.max(0,Math.min(16*PX,(mins(e.h)/60-H0)*PX)),ht=Math.max(26,Math.min(17*PX-top,(+e.m||60)/60*PX-3));return`<button class="ev ${e.rep?'rep':''} ${(day(q).done||{})[e.id]?'on':''}" data-a="ev" data-id="${esc(e.id)}" data-d="${q}" style="top:${top}px;height:${ht}px;left:${pos[i]/w*100}%;right:${100-(pos[i]+1)/w*100}%">${esc(e.t)}${ht>40?`<small>${esc(e.h)}</small>`:''}</button>`}).join('')}</div>`}).join(''))}
+
+const AR=['Sağlık','Okul','Para','Aile','Sosyal','Gelişim'];
+function rHedef(){const G=list('goals');if(!S.goals[sel])sel=G[0]?.id||null;const st=G.flatMap(g=>g.steps||[]);$('gS').textContent=G.length?`${G.length} hedef, ${st.length} adımın ${st.filter(s=>s.done).length} tanesi tamam`:'İlk hedefini ekle, haritada belirsin.';
+ const box=$('map'),w=box.clientWidth||600,h=440,cx=w/2,cy=h/2,rx=Math.min(w/2-(w<480?52:66),250),ry=w<480?165:150,p=G.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/G.length;return[cx+rx*Math.cos(a),cy+ry*Math.sin(a)]}),z=w<480?(G.length>5?.66:.8):G.length>7?.76:1;
+ put(box,`<svg>${p.map((q,i)=>`<path d="M${cx} ${cy}L${q}" stroke="${G[i].id===sel?'#dcef58':'#3d6b5e'}" stroke-width="2.500" stroke-dasharray="2 8" stroke-linecap="round"/>`).join('')}</svg><div class="node mid" style="left:${cx}px;top:${cy}px;text-align:center">Alp<br>2027</div>${G.map((g,i)=>{const s=g.steps||[];return`<button class="node ${g.id===sel?'sel':''}" data-a="goal" data-id="${esc(g.id)}" style="left:${p[i][0]}px;top:${p[i][1]}px;transform:translate(-50%,-50%) scale(${z})">${esc(g.t)}<small>${s.length?s.filter(y=>y.done).length+' / '+s.length:'adım yok'}</small></button>`}).join('')}`);
+ const g=S.goals[sel];$('gT').textContent=g?g.t:'Bir hedef ekle';$('gX').hidden=$('fstep').hidden=!g;
+ put($('steps'),g?(g.steps||[]).map((s,i)=>`<div class="li ${s.done?'on':''}">${ck('step',i,s.t)}<span class="t">${esc(s.t)}</span><button class="x" data-a="delstep" data-id="${i}" aria-label="${esc(s.t)} sil">×</button></div>`).join('')||'<p class="empty">Bu hafta yapabileceğin ilk adımı yaz.</p>':'');
+ const A=P().areas||{},val=a=>+(A[a]??5);if(!document.activeElement?.matches('#areas input'))put($('areas'),AR.map((a,i)=>`<div class="area"><label for="ar${i}">${a}</label><input type="range" min="0" max="10" id="ar${i}" data-s data-area="${a}" value="${val(a)}"><b>${val(a)}</b></div>`).join(''));
+ const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI/3;return[(r*Math.cos(a)).toFixed(1),(r*Math.sin(a)).toFixed(1)]};put($('radar'),[30,60,90].map(r=>`<polygon points="${AR.map((_,i)=>pt(i,r)).join(' ')}" fill="none" stroke="#2f574b"/>`).join('')+`<polygon points="${AR.map((a,i)=>pt(i,val(a)*9)).join(' ')}" fill="#dcef58" fill-opacity=".25" stroke="#dcef58" stroke-width="3" stroke-linejoin="round"/>`+AR.map((a,i)=>{const q=pt(i,108);return`<text x="${q[0]}" y="${+q[1]+4}" text-anchor="middle" fill="#f1f5ec" font-size="13">${a}</text>`}).join(''));
+ const k=today(),c=new Date(),Y=k>=c.getFullYear()+'-12-21'?c.getFullYear()+1:c.getFullYear(),a=mon(add(Y+'-01-01',-7)),N=diff(a,Y+'-12-31')+1;let act=0,H='';for(let i=0;i<N;i++){const q=add(a,i),r=q<=k?ratio(q):{n:0,t:0},f=r.t?r.n/r.t:0;if(r.n)act++;H+=`<i class="${q===k?'n':''}" title="${fmt(q,{day:'numeric',month:'long'})}${r.n?`: ${r.n}/${r.t}`:''}" style="${f?`background:color-mix(in srgb,#dcef58 ${Math.round(25+f*75)}%,#1b3d35)`:''}"></i>`}put($('heat'),H);$('heatS').textContent=act+' aktif gün'}
+
+const GR=[['A',4],['A-',3.7],['B+',3.3],['B',3],['B-',2.7],['C+',2.3],['C',2],['C-',1.7],['D+',1.3],['D',1],['D-',.7],['E',0]];
+function rOkul(){const p=P(),C=list('courses'),gr=C.filter(c=>c.g!=null&&c.g!==''),q=gr.reduce((s,c)=>s+c.cr*c.g,0),gc=gr.reduce((s,c)=>s+ +c.cr,0),all=C.reduce((s,c)=>s+ +c.cr,0),c1=Math.max(+p.c1,all),left=c1-gc,cur=(p.g0*p.c0+q)/(p.c0+gc),nd=left>.01?(p.tg*(+p.c0+c1)-p.g0*p.c0-q)/left:null;
+ const T=tr(p.tg);if(nd==null){$('nT').textContent='Genel ortalaman';$('nN').textContent=tr(cur);$('nP').textContent=cur>=p.tg-1e-9?`${T} sınırını geçtin. UAlbany yolu açık.`:`Tüm notlar girildi ve ${T} sınırının ${tr(p.tg-cur)} altındasın.`}
+ else{$('nT').textContent=gr.length?`Kalan ${tr(left,left%1?1:0)} kredide gereken ortalama`:'Bu yıl gereken ortalama';$('nN').textContent=nd<=0?'0,00':tr(Math.ceil(nd*100-1e-6)/100);$('nP').textContent=nd>4?`Bu notlarla ${T} matematiksel olarak yetişmiyor. Kredileri kontrol et, sonra danışmanınla ders tekrarını konuş.`:nd<=0?`Sınırı şimdiden garantiledin.`:`Bunu tutturursan genel ortalaman yıl sonunda ${T} olur ve UAlbany kapısı açılır.`}
+ const X=v=>Math.max(6,Math.min(94,(v-2)/2*100));put($('sc'),`<span class="up" style="left:${X(p.tg)}%">hedef ${T}</span><div class="tr"><div class="f" style="width:${X(cur)}%"></div></div><span class="dn" style="left:${Math.max(12,X(cur))}%">şu an ${tr(cur)}</span>`);
+ $('coS').textContent=C.length?`${tr(all,all%1?1:0)} kredi`:'';
+ put($('courses'),C.map(c=>`<div class="co"><span>${esc(c.t)}</span><span class="dim">${esc(c.cr)} kredi</span><select id="g-${esc(c.id)}" data-s data-g="${esc(c.id)}" aria-label="${esc(c.t)} notu"><option value="">Not yok</option>${GR.map(([l,v])=>`<option value="${v}" ${c.g!=null&&c.g!==''&&+c.g===v?'selected':''}>${l}</option>`).join('')}</select>${x('courses',c.id,c.t)}</div>`).join('')||'<p class="empty">Derslerini kredileriyle ekle. Tahmini harf notlarını seçtikçe gereken ortalama anında değişir.</p>');
+ for(const f of['g0','c0','tg','c1'])if(document.activeElement!==$('p-'+f))$('p-'+f).value=String(p[f]).replace('.',',')}
+
+function render(){const f=document.activeElement?.id;({bugun:rBugun,hafta:rHafta,hedef:rHedef,okul:rOkul})[view]();if(f&&document.activeElement?.id!==f)$(f)?.focus()}
+function route(){const v=location.hash.slice(1);view=['bugun','hafta','hedef','okul'].includes(v)?v:'bugun';for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+view;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');scrollTo(0,0);render();if(view==='hafta'){const c=document.querySelector('.col.now');if(c&&innerWidth<900)$('wkBox').scrollLeft=c.offsetLeft-60}}
+
+const DN=['pazar','pazartesi','salı','çarşamba','perşembe','cuma','cumartesi'];
+function parse(s){let t=' '+s.trim()+' ',d=today(),h=null,m=60,low=()=>t.toLocaleLowerCase('tr-TR');const cut=r=>{const z=low().match(r);if(z)t=t.slice(0,z.index)+' '+t.slice(z.index+z[0].length);return z};
+ let z;if(z=cut(/\s(\d+(?:[.,]\d)?)\s*(dk|dakika|saat|sa)(?=\s)/))m=Math.max(15,Math.min(720,Math.round(num(z[1])*(z[2][0]==='s'?60:1))));
+ if(z=cut(/\s(?:saat\s+)?([01]?\d|2[0-3])[:.]([0-5]\d)(?:['’]?[dt][ea])?(?=\s)/))h=z[1].padStart(2,'0')+':'+z[2];
+ if(cut(/\sbugün(?=\s)/));else if(cut(/\syarın(?=\s)/))d=add(d,1);else for(const i of[1,6,2,3,4,5,0])if(cut(new RegExp('\\s'+DN[i]+'(?:\\s+günü)?(?=\\s)'))){d=add(d,(i-dt(d).getDay()+7)%7);break}
+ return{t:t.replace(/\s+/g,' ').trim(),d,h,m}}
+function openEv(id,k){ed=id?{id,k}:null;const e=id?S.events[id]:{t:'',date:k||today(),h:'18:00',m:60};if(!e)return;$('dT').textContent=id?'Planı düzenle':'Yeni plan';$('e-t').value=e.t;$('e-d').value=id?k:e.date;$('e-h').value=e.h;$('e-m').value=e.m||60;$('e-r').checked=!!e.rep;$('e-x').hidden=!id;$('dlg').showModal()}
+const shift=(e,k,n)=>e.rep?add(e.date,diff(k,n)):n;
+
+const F={quick(){const p=parse($('quick').value);if(!p.t)return;if(p.h){save('events',uid(),{t:p.t,date:p.d,h:p.h,m:p.m});if(p.d!==today())toast(`${fmt(p.d,{weekday:'long',day:'numeric',month:'long'})} ${p.h} için eklendi`)}else{save('tasks',uid(),{t:p.t,done:false,o:Date.now()});toast('Saat yazmadığın için listeye eklendi')}$('quick').value=''},
+ habit(){one('nhabit',t=>save('habits',uid(),{t,o:Date.now(),from:today()}))},task(){one('ntask',t=>save('tasks',uid(),{t,done:false,o:Date.now()}))},quit(){one('nquit',t=>save('quits',uid(),{t,since:today(),o:Date.now()}))},
+ goal(){one('ngoal',t=>{sel=uid();save('goals',sel,{t,steps:[],o:Date.now()})})},step(){one('nstep',t=>{const g=S.goals[sel];if(g)save('goals',sel,{...g,steps:[...(g.steps||[]),{t,done:false}]})})},
+ kg(){const v=num($('nkg').value);if(v>=30&&v<=250){save('weights',today(),{kg:v});$('nkg').value=''}else toast('Kiloyu 63,5 gibi yaz')},
+ course(){const t=$('nco').value.trim(),cr=num($('ncr').value);if(!t||!(cr>0&&cr<=30))return toast('Ders adını ve kredisini yaz');save('courses',uid(),{t,cr,g:null,o:Date.now()});$('nco').value=$('ncr').value='';$('nco').focus()},
+ ev(){const n={t:$('e-t').value.trim(),h:$('e-h').value,m:+$('e-m').value||60,rep:$('e-r').checked},d=$('e-d').value;if(!n.t||!d||!n.h)return;if(ed){const o=S.events[ed.id];if(o)save('events',ed.id,{...n,date:o.rep&&n.rep?shift(o,ed.k,d):d})}else save('events',uid(),{...n,date:d});$('dlg').close()}};
+const one=(id,f)=>{const t=$(id).value.trim();if(!t||!ready)return;$(id).value='';f(t)};
+function toast(t){undo=null;$('toast').firstChild.textContent=t;$('toast').lastChild.hidden=true;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true},4000)}
+const A={tick:b=>flip(today(),b.id),water:b=>setDay(today(),{water:Math.max(0,Math.min(20,(day(today()).water||0)+ +b.n))}),sleep:b=>setDay(today(),{sleep:Math.max(0,Math.min(16,(day(today()).sleep||0)+ +b.n))}),
+ task:b=>{const t=S.tasks[b.id];if(t)save('tasks',b.id,{...t,done:!t.done})},del:b=>{$('toast').lastChild.hidden=false;drop(b.c,b.id,S[b.c][b.id]?.t||'Kayıt')},slip:b=>{const q=S.quits[b.id];if(q){save('quits',b.id,{...q,since:today()});toast('Sayaç sıfırlandı, bugün yeniden başlıyorsun')}},
+ wk:b=>{$('wkBox').scrollLeft=0;wk=+b.n?add(wk,7*b.n):mon(today());render()},newev:()=>openEv(null,wk===mon(today())?today():wk),ev:b=>openEv(b.id,b.d),delev:()=>{$('dlg').close();if(ed)A.del({c:'events',id:ed.id})},close:()=>$('dlg').close(),undo:()=>{$('toast').hidden=true;undo?.();undo=null},
+ goal:b=>{sel=b.id;render()},delgoal:()=>A.del({c:'goals',id:sel}),step:b=>{const g=S.goals[sel];save('goals',sel,{...g,steps:g.steps.map((s,i)=>i==b.id?{...s,done:!s.done}:s)})},delstep:b=>{const g=S.goals[sel];save('goals',sel,{...g,steps:g.steps.filter((_,i)=>i!=b.id)})}};
+let moved=0;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(moved){moved=0;return}if(!ready&&!['wk','goal','close'].includes(b.dataset.a))return;A[b.dataset.a](b.dataset)});
+document.addEventListener('submit',e=>{e.preventDefault();if(ready)F[e.target.dataset.f]?.()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.area){t.nextElementSibling.textContent=t.value}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.area){const p=P();save('meta','profile',{...p,areas:{...p.areas,[t.dataset.area]:+t.value}})}else if(t.dataset.g){const c=S.courses[t.dataset.g];if(c)save('courses',t.dataset.g,{...c,g:t.value===''?null:+t.value})}else if(t.id.startsWith('p-')){const f=t.id.slice(2),v=num(t.value),ok=f[0]==='c'?v>0&&v<=200:v>=0&&v<=4;if(ok)save('meta','profile',{...P(),[f]:v});else{t.value=String(P()[f]).replace('.',',');toast('Bu değer geçerli değil')}}});
+let nt=0,nk;$('note').addEventListener('input',()=>{if(!nt)nk=today();clearTimeout(nt);nt=setTimeout(fl,900)});const fl=()=>{clearTimeout(nt);if(nt){nt=0;setDay(nk,{note:$('note').value.trim()})}};$('note').addEventListener('blur',fl);
+$('week').addEventListener('pointerdown',e=>{const b=e.target.closest('.ev');if(!b||e.pointerType!=='mouse'||e.button||!ready)return;const sx=e.clientX,sy=e.clientY,cw=b.parentElement.offsetWidth,top=b.offsetTop;let dx=0,dy=0,on=0;
+ const mv=v=>{if(!on&&Math.hypot(v.clientX-sx,v.clientY-sy)<6)return;on=1;b.classList.add('drag');dx=Math.round((v.clientX-sx)/cw);dy=Math.round((v.clientY-sy)/12)*12;b.style.translate=`${dx*cw}px ${dy}px`};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(!on)return;moved=1;setTimeout(()=>moved=0,50);const o=S.events[b.dataset.id],k=b.dataset.d,n=add(k,dx);$('week')._h='';if(!o||n<wk||n>add(wk,6))return render();const m=Math.max(0,Math.min(23*60+45,mins(o.h)+dy/PX*60));save('events',b.dataset.id,{...o,date:shift(o,k,n),h:hm(m)})};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+addEventListener('hashchange',route);const ro=new ResizeObserver(()=>render());ro.observe(document.querySelector('main'));
+let cd=today();setInterval(()=>{if(cd!==today()){cd=today();wk=mon(cd)}render()},60000);
+route();
+
+(async()=>{const slow=setTimeout(()=>{if(!ready)say('Kayıtların hâlâ yüklenemedi. Bağlantını kontrol et; veriler gelene kadar değişiklik yapılamaz.')},10000);
+ db=await(window.claude?.use?.('db')??null);if(!db){clearTimeout(slow);ready=true;say('Kayıt şu an kapalı: bu görünümde yaptığın değişiklikler saklanmaz. Claude hesabınla giriş yapıp sayfayı aç.');return render()}
+ const got=new Set(),take=(c,s)=>{const n={};s.docs.forEach(d=>n[d.id]=d.data());for(const k in busy){const[a,i]=k.split('/');if(a===c){if(S[c][i])n[i]=S[c][i];else delete n[i]}}S[c]=n;
+  if(!s.metadata?.fromCache){got.add(c);if(!ready&&got.size===COLS.length){ready=true;clearTimeout(slow);say('')}}render()};
+ for(const c of COLS)db.collection(c).onSnapshot(s=>{take(c,s);if(s.metadata?.fromCache&&!got.has(c))db.collection(c).get().then(q=>take(c,q)).catch(()=>{})},()=>{clearTimeout(slow);say('Kayıtlara ulaşılamadı. Bu panel yalnızca sahibine açık; doğru hesapla girdiğinden emin ol.')})})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input:not([data-s]),textarea:not([data-s]),select:not([data-s])').forEach(e=>{if(!e.closest('dialog'))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
